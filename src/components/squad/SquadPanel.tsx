@@ -3,7 +3,6 @@ import { Squad, SquadMember, SquadProgress } from '../../types/squad';
 import { SquadMemberCard } from './SquadMemberCard';
 import { getInviteUrl } from '../../utils/inviteUrl';
 import {
-  Users,
   Share2,
   Copy,
   Check,
@@ -13,7 +12,6 @@ import {
   EyeOff,
   Settings,
   MessageSquare,
-  Radio,
   X,
   Navigation
 } from 'lucide-react';
@@ -64,9 +62,7 @@ export const SquadPanel: React.FC<SquadPanelProps> = ({
   };
 
   const handleWhatsAppShare = () => {
-    const text = encodeURIComponent(
-      `🚗 Join our Squad on SquadMaps for our trip to ${squad.destination}!\n\nTap to join & track our convoy: ${inviteUrl}`
-    );
+    const text = encodeURIComponent(`Join ${squad.name || squad.destination} on SquadMaps: ${inviteUrl}`);
     window.open(`https://wa.me/?text=${text}`, '_blank');
   };
 
@@ -77,257 +73,210 @@ export const SquadPanel: React.FC<SquadPanelProps> = ({
         flexDirection: 'column',
         height: '100%',
         overflowY: 'auto',
-        gap: '14px',
+        gap: '16px',
         padding: '16px',
         boxSizing: 'border-box'
       }}
     >
-      {/* Squad Header Card */}
-      <div className="cockpit-card" style={{ padding: '16px 18px', backgroundColor: 'var(--bg-surface)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span
-                className="font-mono"
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  color: 'var(--accent-cyan)',
-                  letterSpacing: '0.8px'
-                }}
-              >
-                SQUAD #{squad.squadId}
-              </span>
-              <span style={{ fontSize: '12px', color: 'var(--border-medium)' }}>•</span>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                Host: <strong style={{ color: 'var(--text-primary)' }}>{squad.hostName}</strong>
-              </span>
-            </div>
-            <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#FFFFFF', marginTop: '3px', margin: '3px 0 0' }}>
-              {squad.name || `Trip to ${squad.destination}`}
-            </h2>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                marginTop: '4px',
-                color: 'var(--text-secondary)',
-                fontSize: '13px'
-              }}
-            >
-              <Flag size={14} color="var(--accent-cyan)" />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {squad.destination}
-              </span>
-            </div>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span className="font-mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+              {squad.squadId}
+            </span>
+            <span style={{ color: 'var(--border-strong)' }}>·</span>
+            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+              {squad.hostName}
+            </span>
           </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            {onOpenChat && (
-              <button
-                className="btn-icon"
-                onClick={onOpenChat}
-                title="Squad Chat Radio"
-                style={{ width: '36px', height: '36px', position: 'relative' }}
-              >
-                <MessageSquare size={17} color="var(--accent-cyan)" />
-                {hasUnreadMessages && (
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '5px',
-                      right: '5px',
-                      width: '7px',
-                      height: '7px',
-                      borderRadius: '50%',
-                      backgroundColor: 'var(--status-live)'
-                    }}
-                  />
-                )}
-              </button>
-            )}
-
-            {isHost && onOpenSettings && (
-              <button className="btn-icon" onClick={onOpenSettings} title="Host Settings" style={{ width: '36px', height: '36px' }}>
-                <Settings size={17} />
-              </button>
-            )}
-
-            {onClose && (
-              <button
-                type="button"
-                className="btn-icon"
-                onClick={onClose}
-                title="Return to Map"
-                aria-label="Close Squad Convoy"
-                style={{ width: '36px', height: '36px' }}
-              >
-                <X size={18} color="var(--text-muted)" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Start Navigation Action (When Route is available and not yet navigating) */}
-        {canStartNavigation && onStartNavigation && (
-          <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid var(--border-subtle)' }}>
-            <button
-              type="button"
-              onClick={onStartNavigation}
-              className="btn-primary"
-              style={{
-                width: '100%',
-                padding: '12px 18px',
-                fontSize: '14px',
-                fontWeight: 800,
-                borderRadius: 'var(--radius-full)',
-                boxShadow: 'var(--shadow-glow-blue)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px'
-              }}
-            >
-              <Navigation size={17} />
-              <span>Start Navigation</span>
-            </button>
-          </div>
-        )}
-
-        {/* Progress Summary Chips */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
-            gap: '8px',
-            marginTop: '16px',
-            paddingTop: '12px',
-            borderTop: '1px solid var(--border-subtle)'
-          }}
-        >
-          <div style={{ textAlign: 'center' }}>
-            <div className="font-mono text-cyan" style={{ fontSize: '18px', fontWeight: 800 }}>
-              {squadProgress.totalMembers}
-            </div>
-            <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700 }}>TOTAL</div>
-          </div>
-          <div style={{ textAlign: 'center' }}>
-            <div className="font-mono text-green" style={{ fontSize: '18px', fontWeight: 800 }}>
-              {squadProgress.arrivedCount}
-            </div>
-            <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700 }}>ARRIVED</div>
-          </div>
-          <div style={{ textAlign: 'center' }}>
-            <div className="font-mono text-blue" style={{ fontSize: '18px', fontWeight: 800 }}>
-              {squadProgress.enRouteCount}
-            </div>
-            <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700 }}>ON TRACK</div>
-          </div>
-          <div style={{ textAlign: 'center' }}>
-            <div
-              className="font-mono"
-              style={{
-                fontSize: '18px',
-                fontWeight: 800,
-                color: squadProgress.behindCount > 0 ? 'var(--status-alert)' : 'var(--text-muted)'
-              }}
-            >
-              {squadProgress.behindCount}
-            </div>
-            <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700 }}>BEHIND</div>
-          </div>
-        </div>
-
-        {/* Action Buttons: Share & Invite */}
-        <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
-          <button
-            className="btn-secondary"
-            onClick={handleCopyLink}
-            style={{ flex: 1, padding: '8px 12px', fontSize: '12px' }}
-          >
-            {copied ? <Check size={15} color="var(--status-live)" /> : <Copy size={15} />}
-            <span>{copied ? 'Copied!' : 'Copy Link'}</span>
-          </button>
-
-          <button
-            className="btn-secondary"
-            onClick={handleWhatsAppShare}
+          <h2
             style={{
-              flex: 1,
-              padding: '8px 12px',
-              fontSize: '12px',
-              backgroundColor: 'rgba(37, 211, 102, 0.1)',
-              borderColor: 'rgba(37, 211, 102, 0.3)',
-              color: '#25D366'
+              fontSize: '18px',
+              fontWeight: 500,
+              color: 'var(--text-primary)',
+              margin: '4px 0 2px',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
             }}
           >
-            <Share2 size={15} />
-            <span>WhatsApp</span>
-          </button>
+            {squad.name || squad.destination}
+          </h2>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              color: 'var(--text-secondary)',
+              fontSize: '13px'
+            }}
+          >
+            <Flag size={13} strokeWidth={1.5} color="var(--text-muted)" />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {squad.destination}
+            </span>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+          {onOpenChat && (
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={onOpenChat}
+              title="Chat"
+              aria-label="Chat"
+              style={{ width: '32px', height: '32px', padding: 0, position: 'relative' }}
+            >
+              <MessageSquare size={16} strokeWidth={1.5} />
+              {hasUnreadMessages && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '6px',
+                    right: '6px',
+                    width: '6px',
+                    height: '6px',
+                    borderRadius: '50%',
+                    backgroundColor: 'var(--status-live)'
+                  }}
+                />
+              )}
+            </button>
+          )}
+
+          {isHost && onOpenSettings && (
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={onOpenSettings}
+              title="Settings"
+              aria-label="Settings"
+              style={{ width: '32px', height: '32px', padding: 0 }}
+            >
+              <Settings size={16} strokeWidth={1.5} />
+            </button>
+          )}
+
+          {onClose && (
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={onClose}
+              title="Close"
+              aria-label="Close"
+              style={{ width: '32px', height: '32px', padding: 0 }}
+            >
+              <X size={16} strokeWidth={1.5} />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Regroup & Privacy Bar */}
-      <div style={{ display: 'flex', gap: '8px' }}>
+      {/* Start Navigation */}
+      {canStartNavigation && onStartNavigation && (
         <button
           type="button"
-          className="btn-secondary"
-          onClick={onProposeRegroup}
-          style={{
-            flex: 1,
-            backgroundColor: 'var(--status-warning-dim)',
-            borderColor: 'rgba(245, 158, 11, 0.35)',
-            color: 'var(--status-warning)',
-            fontSize: '12px',
-            padding: '10px 12px',
-            fontWeight: 700
-          }}
+          onClick={onStartNavigation}
+          className="btn-primary"
+          style={{ width: '100%', height: '40px', fontSize: '14px' }}
         >
-          <MapPin size={15} />
-          <span>Let's Meet Here</span>
+          <Navigation size={15} strokeWidth={1.5} />
+          <span>Start</span>
+        </button>
+      )}
+
+      {/* Progress Row */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, 1fr)',
+          gap: '8px',
+          padding: '12px',
+          borderRadius: 'var(--radius-sm)',
+          backgroundColor: 'var(--bg-primary)',
+          border: '1px solid var(--border-subtle)'
+        }}
+      >
+        <div>
+          <div className="font-mono" style={{ fontSize: '18px', fontWeight: 500, color: 'var(--text-primary)' }}>
+            {squadProgress.totalMembers}
+          </div>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Total</div>
+        </div>
+        <div>
+          <div className="font-mono" style={{ fontSize: '18px', fontWeight: 500, color: 'var(--status-live)' }}>
+            {squadProgress.arrivedCount}
+          </div>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Arrived</div>
+        </div>
+        <div>
+          <div className="font-mono" style={{ fontSize: '18px', fontWeight: 500, color: 'var(--accent-cyan)' }}>
+            {squadProgress.enRouteCount}
+          </div>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Active</div>
+        </div>
+        <div>
+          <div
+            className="font-mono"
+            style={{
+              fontSize: '18px',
+              fontWeight: 500,
+              color: squadProgress.behindCount > 0 ? 'var(--status-alert)' : 'var(--text-muted)'
+            }}
+          >
+            {squadProgress.behindCount}
+          </div>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Behind</div>
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+        <button type="button" className="btn-secondary" onClick={handleCopyLink} style={{ height: '36px', fontSize: '13px', padding: '0 10px' }}>
+          {copied ? <Check size={14} strokeWidth={1.5} color="var(--status-live)" /> : <Copy size={14} strokeWidth={1.5} />}
+          <span>{copied ? 'Copied' : 'Copy link'}</span>
+        </button>
+
+        <button type="button" className="btn-secondary" onClick={handleWhatsAppShare} style={{ height: '36px', fontSize: '13px', padding: '0 10px' }}>
+          <Share2 size={14} strokeWidth={1.5} />
+          <span>Share</span>
+        </button>
+
+        <button type="button" className="btn-secondary" onClick={onProposeRegroup} style={{ height: '36px', fontSize: '13px', padding: '0 10px' }}>
+          <MapPin size={14} strokeWidth={1.5} color="var(--status-warning)" />
+          <span>Meet here</span>
         </button>
 
         <button
           type="button"
           className="btn-secondary"
           onClick={onToggleSharing}
-          title="Pause or resume sharing your live GPS location"
           style={{
-            flex: 1,
-            fontSize: '12px',
-            padding: '10px 12px',
-            borderColor: isSharingPaused ? 'var(--status-warning)' : 'var(--border-medium)',
-            color: isSharingPaused ? 'var(--status-warning)' : 'var(--text-secondary)',
-            fontWeight: 700
+            height: '36px',
+            fontSize: '13px',
+            padding: '0 10px',
+            color: isSharingPaused ? 'var(--status-warning)' : 'var(--text-primary)'
           }}
         >
-          {isSharingPaused ? <EyeOff size={15} /> : <Eye size={15} />}
+          {isSharingPaused ? <EyeOff size={14} strokeWidth={1.5} /> : <Eye size={14} strokeWidth={1.5} />}
           <span>{isSharingPaused ? 'Resume GPS' : 'Pause GPS'}</span>
         </button>
       </div>
 
-      {/* Members List */}
-      <div>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '10px'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span className="status-beacon-live" />
-            <h3 style={{ fontSize: '12px', fontWeight: 800, color: 'var(--text-secondary)', letterSpacing: '0.5px', textTransform: 'uppercase', margin: 0 }}>
-              SQUAD ROSTER ({members.length})
-            </h3>
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>Live Telemetry</span>
+      {/* Members */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-muted)' }}>
+            Members
+          </span>
+          <span className="font-mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+            {members.length}
+          </span>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           {members.map((member) => (
             <SquadMemberCard
               key={member.userId}

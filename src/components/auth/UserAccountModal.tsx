@@ -1,20 +1,14 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../features/auth/AuthContext';
 import {
-  User,
-  Shield,
-  Zap,
-  Mail,
-  Lock,
   Eye,
   EyeOff,
   LogOut,
   Edit2,
   Check,
   X,
-  AlertCircle,
   RefreshCw,
-  Compass
+  ArrowLeft
 } from 'lucide-react';
 
 interface UserAccountModalProps {
@@ -28,15 +22,13 @@ export const UserAccountModal: React.FC<UserAccountModalProps> = ({ isOpen, onCl
     updateProfileName,
     loginWithEmail,
     registerWithEmail,
-    logout,
-    loginAsGuest
+    logout
   } = useAuth();
 
   const [mode, setMode] = useState<'profile' | 'login' | 'signup'>('profile');
   const [editingName, setEditingName] = useState(false);
   const [callsignInput, setCallsignInput] = useState(user?.name || '');
 
-  // Auth form states
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -61,27 +53,26 @@ export const UserAccountModal: React.FC<UserAccountModalProps> = ({ isOpen, onCl
     setError(null);
     setSuccess(null);
 
-    const cleanEmail = email.trim();
-    if (!cleanEmail) {
-      setError('Please enter your email address.');
+    if (!email.trim()) {
+      setError('Enter email');
       return;
     }
     if (!password) {
-      setError('Please enter your password.');
+      setError('Enter password');
       return;
     }
 
     setIsLoading(true);
     try {
-      await loginWithEmail(cleanEmail, password);
-      setSuccess('Logged in successfully!');
+      await loginWithEmail(email.trim(), password);
+      setSuccess('Signed in');
       setPassword('');
       setTimeout(() => {
         setMode('profile');
         setSuccess(null);
-      }, 1000);
+      }, 900);
     } catch (err: any) {
-      setError(err?.message || 'Invalid email or password.');
+      setError(err?.message || 'Invalid credentials');
     } finally {
       setIsLoading(false);
     }
@@ -96,34 +87,34 @@ export const UserAccountModal: React.FC<UserAccountModalProps> = ({ isOpen, onCl
     const cleanEmail = email.trim();
 
     if (!cleanName) {
-      setError('Please enter your squad callsign.');
+      setError('Enter name');
       return;
     }
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError('Please enter a valid email address.');
+      setError('Invalid email');
       return;
     }
     if (!password || password.length < 8) {
-      setError('Password must contain at least 8 characters.');
+      setError('Min 8 characters');
       return;
     }
     if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError('Passwords differ');
       return;
     }
 
     setIsLoading(true);
     try {
       await registerWithEmail(cleanEmail, password, cleanName);
-      setSuccess('Account created successfully!');
+      setSuccess('Account created');
       setPassword('');
       setConfirmPassword('');
       setTimeout(() => {
         setMode('profile');
         setSuccess(null);
-      }, 1000);
+      }, 900);
     } catch (err: any) {
-      setError(err?.message || 'Registration failed. Please try again.');
+      setError(err?.message || 'Sign up failed');
     } finally {
       setIsLoading(false);
     }
@@ -139,70 +130,39 @@ export const UserAccountModal: React.FC<UserAccountModalProps> = ({ isOpen, onCl
   };
 
   return (
-    <div
-      className="modal-overlay"
-      style={{
-        zIndex: 9999,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px'
-      }}
-      onClick={onClose}
-    >
+    <div className="modal-overlay" style={{ zIndex: 9999 }} onClick={onClose}>
       <div
-        className="cockpit-card animate-modal-in"
+        className="surface-card animate-modal-in"
         style={{
           width: '100%',
-          maxWidth: '420px',
+          maxWidth: '380px',
           padding: '24px',
           position: 'relative',
-          boxShadow: 'var(--shadow-xl)'
+          backgroundColor: 'var(--bg-surface)',
+          border: '1px solid var(--border-medium)',
+          boxShadow: 'var(--shadow-lg)'
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
-          className="btn-icon"
-          style={{
-            position: 'absolute',
-            top: '16px',
-            right: '16px',
-            width: '32px',
-            height: '32px'
-          }}
-          title="Close modal"
+          className="btn-ghost"
+          style={{ position: 'absolute', top: '16px', right: '16px', width: '32px', height: '32px', padding: 0 }}
           aria-label="Close"
         >
-          <X size={16} />
+          <X size={16} strokeWidth={1.5} />
         </button>
 
-        {/* PROFILE OVERVIEW MODE */}
+        {/* Profile */}
         {mode === 'profile' && (
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '20px' }}>
-              <div
-                style={{
-                  width: '56px',
-                  height: '56px',
-                  borderRadius: '50%',
-                  backgroundColor: user?.color || 'var(--accent-cyan)',
-                  padding: '2px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                  boxShadow: '0 0 16px rgba(0, 217, 232, 0.2)'
-                }}
-              >
-                <img
-                  src={user?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user?.id || 'pilot'}`}
-                  alt={user?.name || 'Pilot'}
-                  style={{ width: '100%', height: '100%', borderRadius: '50%', backgroundColor: '#101827' }}
-                />
-              </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingRight: '32px' }}>
+              <img
+                src={user?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user?.id || 'pilot'}`}
+                alt={user?.name || 'Member'}
+                style={{ width: '44px', height: '44px', borderRadius: '10px', backgroundColor: 'var(--bg-elevated)', flexShrink: 0 }}
+              />
 
               <div style={{ flex: 1, minWidth: 0 }}>
                 {editingName ? (
@@ -212,19 +172,13 @@ export const UserAccountModal: React.FC<UserAccountModalProps> = ({ isOpen, onCl
                       className="input-base"
                       value={callsignInput}
                       onChange={(e) => setCallsignInput(e.target.value)}
-                      placeholder="Your squad callsign"
+                      placeholder="Name"
                       autoFocus
                       maxLength={24}
-                      style={{ padding: '6px 10px', fontSize: '14px' }}
+                      style={{ height: '32px', padding: '0 8px', fontSize: '13px' }}
                     />
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      onClick={handleSaveCallsign}
-                      style={{ padding: '6px 10px' }}
-                      title="Save callsign"
-                    >
-                      <Check size={14} />
+                    <button type="button" className="btn-primary" onClick={handleSaveCallsign} style={{ height: '32px', width: '32px', padding: 0 }} aria-label="Save">
+                      <Check size={14} strokeWidth={1.5} />
                     </button>
                     <button
                       type="button"
@@ -233,26 +187,16 @@ export const UserAccountModal: React.FC<UserAccountModalProps> = ({ isOpen, onCl
                         setCallsignInput(user?.name || '');
                         setEditingName(false);
                       }}
-                      style={{ padding: '6px 8px' }}
-                      title="Cancel"
+                      style={{ height: '32px', width: '32px', padding: 0 }}
+                      aria-label="Cancel"
                     >
-                      <X size={14} />
+                      <X size={14} strokeWidth={1.5} />
                     </button>
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <h2
-                      style={{
-                        fontSize: '18px',
-                        fontWeight: 800,
-                        color: 'var(--text-primary)',
-                        margin: 0,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap'
-                      }}
-                    >
-                      {user?.name || 'Squad Member'}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <h2 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--text-primary)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {user?.name || 'Member'}
                     </h2>
                     <button
                       type="button"
@@ -261,432 +205,225 @@ export const UserAccountModal: React.FC<UserAccountModalProps> = ({ isOpen, onCl
                         setCallsignInput(user?.name || '');
                         setEditingName(true);
                       }}
-                      style={{ padding: '4px', borderRadius: '4px' }}
-                      title="Edit callsign"
-                      aria-label="Edit callsign"
+                      style={{ width: '24px', height: '24px', padding: 0 }}
+                      aria-label="Edit name"
                     >
-                      <Edit2 size={13} color="var(--accent-cyan)" />
+                      <Edit2 size={13} strokeWidth={1.5} />
                     </button>
                   </div>
                 )}
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
-                  {user?.isGuest ? (
-                    <span className="badge badge-amber">
-                      <Zap size={11} /> Guest Pilot
-                    </span>
-                  ) : (
-                    <span className="badge badge-green">
-                      <Shield size={11} /> Registered
-                    </span>
-                  )}
-                  {user?.email && (
-                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                      {user.email}
-                    </span>
-                  )}
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                  {user?.isGuest ? 'Guest' : user?.email || 'Member'}
                 </div>
               </div>
             </div>
 
-            {/* Guest Upgrade / Sign In Prompt */}
             {user?.isGuest && (
               <div
                 style={{
                   padding: '16px',
-                  backgroundColor: 'var(--bg-elevated)',
-                  border: '1px solid rgba(0, 102, 255, 0.25)',
-                  borderRadius: 'var(--radius-md)',
-                  marginBottom: '20px',
-                  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)'
+                  backgroundColor: 'var(--bg-primary)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: 'var(--radius-sm)'
                 }}
               >
-                <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px', letterSpacing: '-0.01em' }}>
-                  Save your convoy records
+                <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
+                  Sign in to sync trips across devices.
                 </div>
-                <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 12px', lineHeight: 1.45 }}>
-                  You are currently driving as a Guest. Create a registered account to sync squad journeys and telemetry history across all devices.
-                </p>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button
                     type="button"
                     className="btn-primary"
-                    style={{ flex: 1, padding: '8px 12px', fontSize: '13px' }}
+                    style={{ flex: 1, height: '36px', fontSize: '13px' }}
                     onClick={() => {
                       setMode('signup');
                       setError(null);
                     }}
                   >
-                    <span>Create Account</span>
+                    Sign up
                   </button>
                   <button
                     type="button"
                     className="btn-secondary"
-                    style={{ flex: 1, padding: '8px 12px', fontSize: '13px' }}
+                    style={{ flex: 1, height: '36px', fontSize: '13px' }}
                     onClick={() => {
                       setMode('login');
                       setError(null);
                     }}
                   >
-                    <span>Sign In</span>
+                    Sign in
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Logout Action */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '12px', borderTop: '1px solid var(--border-subtle)' }}>
               <button
                 type="button"
                 className="btn-ghost"
                 onClick={handleLogout}
-                style={{ fontSize: '13px', color: 'var(--accent-red)', padding: '6px 10px' }}
+                style={{ fontSize: '13px', color: 'var(--status-alert)' }}
               >
-                <LogOut size={14} />
-                <span>Reset Session / Sign Out</span>
+                <LogOut size={14} strokeWidth={1.5} />
+                <span>Sign out</span>
               </button>
             </div>
           </div>
         )}
 
-        {/* LOGIN FORM MODE */}
+        {/* Login */}
         {mode === 'login' && (
-          <form onSubmit={handleLoginSubmit}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={() => setMode('profile')}
-                style={{ padding: '4px 8px', fontSize: '12px' }}
-              >
-                ← Back
+          <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <button type="button" className="btn-ghost" onClick={() => setMode('profile')} style={{ width: '28px', height: '28px', padding: 0 }} aria-label="Back">
+                <ArrowLeft size={15} strokeWidth={1.5} />
               </button>
-              <h2 style={{ fontSize: '16px', fontWeight: 800, margin: 0 }}>Sign In to SquadMaps</h2>
+              <h2 style={{ fontSize: '16px', fontWeight: 500, margin: 0 }}>Sign in</h2>
             </div>
 
-            {error && (
-              <div
-                style={{
-                  padding: '10px 12px',
-                  backgroundColor: 'var(--accent-red-dim)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  borderRadius: 'var(--radius-xs)',
-                  color: 'var(--accent-red)',
-                  fontSize: '12px',
-                  marginBottom: '14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
-              >
-                <AlertCircle size={15} />
-                <span>{error}</span>
-              </div>
-            )}
+            {error && <div style={{ fontSize: '12px', color: 'var(--status-alert)' }}>{error}</div>}
+            {success && <div style={{ fontSize: '12px', color: 'var(--status-live)' }}>{success}</div>}
 
-            {success && (
-              <div
-                style={{
-                  padding: '10px 12px',
-                  backgroundColor: 'var(--accent-green-dim)',
-                  border: '1px solid rgba(0, 214, 160, 0.3)',
-                  borderRadius: 'var(--radius-xs)',
-                  color: 'var(--accent-green)',
-                  fontSize: '12px',
-                  marginBottom: '14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
-              >
-                <Check size={15} />
-                <span>{success}</span>
-              </div>
-            )}
+            <div>
+              <label htmlFor="account-login-email" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Email</label>
+              <input id="account-login-email" name="email" type="email" autoComplete="email" className="input-base" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
+            </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '18px' }}>
-              <div>
-                <label
-                  htmlFor="account-login-email"
-                  style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}
-                >
-                  EMAIL ADDRESS
-                </label>
+            <div>
+              <label htmlFor="account-login-password" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Password</label>
+              <div style={{ position: 'relative' }}>
                 <input
-                  id="account-login-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
+                  id="account-login-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   className="input-base"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Password"
+                  style={{ paddingRight: '38px' }}
                   required
                 />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="account-login-password"
-                  style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', color: 'var(--text-muted)', padding: 0 }}
+                  aria-label="Toggle password"
                 >
-                  PASSWORD
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <input
-                    id="account-login-password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    className="input-base"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    style={{ paddingRight: '38px' }}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    style={{
-                      position: 'absolute',
-                      right: '10px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'none',
-                      color: 'var(--text-muted)',
-                      padding: 0
-                    }}
-                    title={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
+                  {showPassword ? <EyeOff size={15} strokeWidth={1.5} /> : <Eye size={15} strokeWidth={1.5} />}
+                </button>
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="btn-primary"
-              style={{ width: '100%', padding: '11px' }}
-            >
-              {isLoading ? <RefreshCw size={16} className="animate-spin" /> : <span>Sign In</span>}
+            <button type="submit" disabled={isLoading} className="btn-primary" style={{ width: '100%', height: '40px' }}>
+              {isLoading ? <RefreshCw size={15} className="animate-spin" /> : 'Sign in'}
             </button>
 
-            <div style={{ textAlign: 'center', marginTop: '14px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Don't have an account?{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('signup');
-                  setError(null);
-                }}
-                style={{ background: 'none', color: 'var(--accent-cyan)', fontWeight: 700, padding: 0 }}
-              >
-                Create Account
-              </button>
-            </div>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => {
+                setMode('signup');
+                setError(null);
+              }}
+              style={{ fontSize: '12px', alignSelf: 'center' }}
+            >
+              Sign up instead
+            </button>
           </form>
         )}
 
-        {/* SIGN UP FORM MODE */}
+        {/* Sign Up */}
         {mode === 'signup' && (
-          <form onSubmit={handleSignUpSubmit}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={() => setMode('profile')}
-                style={{ padding: '4px 8px', fontSize: '12px' }}
-              >
-                ← Back
+          <form onSubmit={handleSignUpSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <button type="button" className="btn-ghost" onClick={() => setMode('profile')} style={{ width: '28px', height: '28px', padding: 0 }} aria-label="Back">
+                <ArrowLeft size={15} strokeWidth={1.5} />
               </button>
-              <h2 style={{ fontSize: '16px', fontWeight: 800, margin: 0 }}>Create SquadMaps Account</h2>
+              <h2 style={{ fontSize: '16px', fontWeight: 500, margin: 0 }}>Sign up</h2>
             </div>
 
-            {error && (
-              <div
-                style={{
-                  padding: '10px 12px',
-                  backgroundColor: 'var(--accent-red-dim)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  borderRadius: 'var(--radius-xs)',
-                  color: 'var(--accent-red)',
-                  fontSize: '12px',
-                  marginBottom: '14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
-              >
-                <AlertCircle size={15} />
-                <span>{error}</span>
-              </div>
-            )}
+            {error && <div style={{ fontSize: '12px', color: 'var(--status-alert)' }}>{error}</div>}
+            {success && <div style={{ fontSize: '12px', color: 'var(--status-live)' }}>{success}</div>}
 
-            {success && (
-              <div
-                style={{
-                  padding: '10px 12px',
-                  backgroundColor: 'var(--accent-green-dim)',
-                  border: '1px solid rgba(0, 214, 160, 0.3)',
-                  borderRadius: 'var(--radius-xs)',
-                  color: 'var(--accent-green)',
-                  fontSize: '12px',
-                  marginBottom: '14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
-              >
-                <Check size={15} />
-                <span>{success}</span>
-              </div>
-            )}
+            <div>
+              <label htmlFor="account-signup-name" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Name</label>
+              <input id="account-signup-name" name="name" type="text" autoComplete="nickname" className="input-base" value={signupName} onChange={(e) => setSignupName(e.target.value)} placeholder="Your name" required />
+            </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '18px' }}>
-              <div>
-                <label
-                  htmlFor="account-signup-name"
-                  style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}
-                >
-                  SQUAD CALLSIGN / NAME
-                </label>
+            <div>
+              <label htmlFor="account-signup-email" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Email</label>
+              <input id="account-signup-email" name="email" type="email" autoComplete="email" className="input-base" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
+            </div>
+
+            <div>
+              <label htmlFor="account-signup-password" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Password</label>
+              <div style={{ position: 'relative' }}>
                 <input
-                  id="account-signup-name"
-                  name="name"
-                  type="text"
-                  autoComplete="nickname"
+                  id="account-signup-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   className="input-base"
-                  value={signupName}
-                  onChange={(e) => setSignupName(e.target.value)}
-                  placeholder="Enter your callsign"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Min 8 characters"
+                  style={{ paddingRight: '38px' }}
                   required
                 />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="account-signup-email"
-                  style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', color: 'var(--text-muted)', padding: 0 }}
+                  aria-label="Toggle password"
                 >
-                  EMAIL ADDRESS
-                </label>
-                <input
-                  id="account-signup-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  className="input-base"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email"
-                  required
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="account-signup-password"
-                  style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}
-                >
-                  PASSWORD
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <input
-                    id="account-signup-password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    className="input-base"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Create a password (min 8 chars)"
-                    style={{ paddingRight: '38px' }}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    style={{
-                      position: 'absolute',
-                      right: '10px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'none',
-                      color: 'var(--text-muted)',
-                      padding: 0
-                    }}
-                    title={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="account-signup-confirm-password"
-                  style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}
-                >
-                  CONFIRM PASSWORD
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <input
-                    id="account-signup-confirm-password"
-                    name="confirmPassword"
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    className="input-base"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirm your password"
-                    style={{ paddingRight: '38px' }}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    style={{
-                      position: 'absolute',
-                      right: '10px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'none',
-                      color: 'var(--text-muted)',
-                      padding: 0
-                    }}
-                    title={showConfirmPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
+                  {showPassword ? <EyeOff size={15} strokeWidth={1.5} /> : <Eye size={15} strokeWidth={1.5} />}
+                </button>
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="btn-primary"
-              style={{ width: '100%', padding: '11px' }}
-            >
-              {isLoading ? <RefreshCw size={16} className="animate-spin" /> : <span>Create Account</span>}
+            <div>
+              <label htmlFor="account-signup-confirm-password" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Confirm</label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  id="account-signup-confirm-password"
+                  name="confirmPassword"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  className="input-base"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Repeat password"
+                  style={{ paddingRight: '38px' }}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', color: 'var(--text-muted)', padding: 0 }}
+                  aria-label="Toggle password"
+                >
+                  {showConfirmPassword ? <EyeOff size={15} strokeWidth={1.5} /> : <Eye size={15} strokeWidth={1.5} />}
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" disabled={isLoading} className="btn-primary" style={{ width: '100%', height: '40px' }}>
+              {isLoading ? <RefreshCw size={15} className="animate-spin" /> : 'Create account'}
             </button>
 
-            <div style={{ textAlign: 'center', marginTop: '14px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Already have an account?{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('login');
-                  setError(null);
-                }}
-                style={{ background: 'none', color: 'var(--accent-cyan)', fontWeight: 700, padding: 0 }}
-              >
-                Log In
-              </button>
-            </div>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => {
+                setMode('login');
+                setError(null);
+              }}
+              style={{ fontSize: '12px', alignSelf: 'center' }}
+            >
+              Sign in instead
+            </button>
           </form>
         )}
       </div>

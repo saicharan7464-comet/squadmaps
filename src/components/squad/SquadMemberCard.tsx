@@ -1,7 +1,7 @@
 import React from 'react';
 import { SquadMember } from '../../types/squad';
 import { formatDistance, formatSpeed, formatLastSeen } from '../../utils/format';
-import { Locate, CheckCircle, AlertCircle, WifiOff, PauseCircle, ArrowUp, ArrowDown } from 'lucide-react';
+import { Locate } from 'lucide-react';
 
 interface SquadMemberCardProps {
   member: SquadMember;
@@ -19,230 +19,120 @@ export const SquadMemberCard: React.FC<SquadMemberCardProps> = ({
   const isBehind = member.status === 'behind';
   const isPaused = member.locationSharingPaused;
 
-  const renderStatusBadge = () => {
-    if (isArrived) {
-      return (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            fontSize: '10px',
-            fontWeight: 800,
-            color: 'var(--status-arrived)',
-            background: 'var(--status-arrived-dim)',
-            padding: '2px 7px',
-            borderRadius: '999px',
-            border: '1px solid rgba(139, 92, 246, 0.3)'
-          }}
-        >
-          <CheckCircle size={11} /> Arrived
-        </span>
-      );
-    }
-    if (isPaused) {
-      return (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            fontSize: '10px',
-            fontWeight: 800,
-            color: 'var(--status-warning)',
-            background: 'var(--status-warning-dim)',
-            padding: '2px 7px',
-            borderRadius: '999px',
-            border: '1px solid rgba(245, 158, 11, 0.3)'
-          }}
-        >
-          <PauseCircle size={11} /> Paused
-        </span>
-      );
-    }
-    if (isOffline) {
-      return (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            fontSize: '10px',
-            fontWeight: 700,
-            color: 'var(--text-muted)',
-            background: 'var(--status-offline-dim)',
-            padding: '2px 7px',
-            borderRadius: '999px',
-            border: '1px solid var(--border-subtle)'
-          }}
-        >
-          <WifiOff size={11} /> {formatLastSeen(member.lastUpdated)}
-        </span>
-      );
-    }
-    if (isBehind) {
-      return (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            fontSize: '10px',
-            fontWeight: 800,
-            color: 'var(--status-alert)',
-            background: 'var(--status-alert-dim)',
-            padding: '2px 7px',
-            borderRadius: '999px',
-            border: '1px solid rgba(239, 68, 68, 0.3)'
-          }}
-        >
-          <AlertCircle size={11} /> Lagging
-        </span>
-      );
-    }
-    return (
-      <span
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '4px',
-          fontSize: '10px',
-          fontWeight: 800,
-          color: 'var(--status-live)',
-          background: 'var(--status-live-dim)',
-          padding: '2px 7px',
-          borderRadius: '999px',
-          border: '1px solid rgba(16, 185, 129, 0.3)'
-        }}
-      >
-        <span className="status-beacon-live" style={{ width: '6px', height: '6px' }} />
-        <span>On Track</span>
-      </span>
-    );
-  };
+  const statusColor = isArrived
+    ? 'var(--status-live)'
+    : isPaused
+    ? 'var(--status-warning)'
+    : isOffline
+    ? 'var(--text-muted)'
+    : isBehind
+    ? 'var(--status-alert)'
+    : 'var(--status-live)';
+
+  const statusLabel = isArrived
+    ? 'Arrived'
+    : isPaused
+    ? 'Paused'
+    : isOffline
+    ? formatLastSeen(member.lastUpdated)
+    : isBehind
+    ? 'Behind'
+    : 'Live';
 
   return (
     <div
-      className="cockpit-card"
       style={{
-        padding: '12px 14px',
+        padding: '8px 10px',
+        borderRadius: 'var(--radius-sm)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: '12px',
-        borderLeft: `3px solid ${member.color || 'var(--accent-primary)'}`,
-        backgroundColor: 'var(--bg-surface)'
+        gap: '10px',
+        backgroundColor: isCurrentUser ? 'var(--bg-elevated)' : 'var(--bg-primary)',
+        border: '1px solid var(--border-subtle)'
       }}
     >
-      {/* Left: Avatar & Identity */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-        <div style={{ position: 'relative', width: '38px', height: '38px', flexShrink: 0 }}>
+      {/* Identity */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+        <div style={{ position: 'relative', width: '32px', height: '32px', flexShrink: 0 }}>
           <img
             src={member.profileImage}
             alt={member.name}
             style={{
               width: '100%',
               height: '100%',
-              borderRadius: '50%',
-              border: `2px solid ${member.color || 'var(--accent-primary)'}`,
+              borderRadius: '8px',
               objectFit: 'cover',
-              background: '#0A0F1D'
+              background: 'var(--bg-elevated)'
             }}
           />
-          {member.online && !isPaused && (
-            <div
-              style={{
-                position: 'absolute',
-                bottom: '0',
-                right: '0',
-                width: '10px',
-                height: '10px',
-                borderRadius: '50%',
-                backgroundColor: 'var(--status-live)',
-                border: '2px solid var(--bg-surface)'
-              }}
-            />
-          )}
+          <span
+            style={{
+              position: 'absolute',
+              bottom: '-1px',
+              right: '-1px',
+              width: '8px',
+              height: '8px',
+              borderRadius: '50%',
+              backgroundColor: statusColor,
+              border: '1.5px solid var(--bg-primary)'
+            }}
+          />
         </div>
 
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span
               style={{
-                fontWeight: 700,
-                fontSize: '14px',
+                fontWeight: 500,
+                fontSize: '13px',
                 color: 'var(--text-primary)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap'
               }}
             >
-              {member.name} {isCurrentUser && <span style={{ color: 'var(--accent-cyan)' }}>(You)</span>}
+              {member.name}
             </span>
+            {isCurrentUser && (
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>You</span>
+            )}
             {member.isHost && (
-              <span
-                style={{
-                  fontSize: '9px',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  background: 'var(--accent-primary-dim)',
-                  color: 'var(--accent-cyan)',
-                  padding: '1px 5px',
-                  borderRadius: '4px',
-                  border: '1px solid rgba(0, 102, 255, 0.3)'
-                }}
-              >
-                Lead
-              </span>
+              <span style={{ fontSize: '11px', color: 'var(--accent-cyan)' }}>Host</span>
             )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '3px' }}>
-            {renderStatusBadge()}
-
-            {/* Inter-Member Relative Distance from User */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px', fontSize: '12px', color: statusColor }}>
+            <span>{statusLabel}</span>
             {!isCurrentUser && member.distanceFromUser !== undefined && (
-              <span
-                className="font-mono"
-                style={{
-                  fontSize: '11px',
-                  color: member.relativePosition === 'ahead' ? 'var(--status-live)' : 'var(--text-secondary)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '2px',
-                  fontWeight: 700
-                }}
-              >
-                {member.relativePosition === 'ahead' && <ArrowUp size={11} color="var(--status-live)" strokeWidth={2.5} />}
-                {member.relativePosition === 'behind' && <ArrowDown size={11} color="var(--status-alert)" strokeWidth={2.5} />}
-                {formatDistance(member.distanceFromUser)}
+              <span className="font-mono" style={{ color: 'var(--text-muted)' }}>
+                · {formatDistance(member.distanceFromUser)}
               </span>
             )}
           </div>
         </div>
       </div>
 
-      {/* Right: Real-Time Metrics & Locate Button */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-        <div style={{ textAlign: 'right' }}>
-          <div className="font-mono text-cyan" style={{ fontSize: '13px', fontWeight: 800 }}>
+      {/* Metrics & Locate */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+        <div className="font-mono" style={{ textAlign: 'right' }}>
+          <div style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-primary)' }}>
             {member.eta || '--:--'}
           </div>
-          <div className="font-mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            {formatDistance(member.distanceRemaining)} • {formatSpeed(member.speed)}
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+            {formatSpeed(member.speed)}
           </div>
         </div>
 
-        {/* Locate / Watch Button */}
         <button
           type="button"
-          className="btn-icon"
+          className="btn-ghost"
           onClick={() => onLocate(member)}
-          title={`Focus ${member.name} on map`}
-          aria-label={`Focus ${member.name} on map`}
-          style={{ width: '36px', height: '36px' }}
+          title={`Locate ${member.name}`}
+          aria-label={`Locate ${member.name}`}
+          style={{ width: '32px', height: '32px', padding: 0 }}
         >
-          <Locate size={16} color="var(--accent-cyan)" />
+          <Locate size={15} strokeWidth={1.5} />
         </button>
       </div>
     </div>

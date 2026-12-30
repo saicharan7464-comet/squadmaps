@@ -96,7 +96,7 @@ export const SquadProvider: React.FC<{
     setArrivalNotification(null);
     setFocusedMemberId(null);
     if (!isHostAction) {
-      setSessionEndedNotice('The host has ended this squad convoy session.');
+      setSessionEndedNotice('Session ended');
       try {
         soundService.playAlertChime();
       } catch {}
@@ -204,7 +204,7 @@ export const SquadProvider: React.FC<{
     members.forEach((m) => {
       if (m.status === 'arrived' && !prevArrivedMembersRef.current.has(m.userId)) {
         prevArrivedMembersRef.current.add(m.userId);
-        setArrivalNotification(`🎉 ${m.name} has arrived at ${squad.destination}!`);
+        setArrivalNotification(`${m.name} arrived`);
         soundService.playArrivalFanfare();
         setTimeout(() => setArrivalNotification(null), 8000);
       }
@@ -231,7 +231,7 @@ export const SquadProvider: React.FC<{
 
       if (behindMember) {
         const deltaKm = ((behindMember.distanceRemaining - currentUserMember.distanceRemaining) / 1000).toFixed(1);
-        const alertMsg = `⚠️ ${behindMember.name} is ${deltaKm} km behind the squad!`;
+        const alertMsg = `${behindMember.name} · ${deltaKm} km behind`;
         setFallingBehindAlert(alertMsg);
         soundService.playAlertChime();
         lastAlertTimeRef.current = now;
@@ -505,7 +505,7 @@ export const SquadProvider: React.FC<{
       senderName: effectiveMemberName,
       senderAvatar: currentUser.avatar,
       senderColor: currentUser.color,
-      text: `${effectiveMemberName} joined the squad!`,
+      text: `${effectiveMemberName} joined`,
       type: 'alert',
       timestamp: Date.now()
     });
@@ -610,7 +610,7 @@ export const SquadProvider: React.FC<{
       createdAt: Date.now()
     };
     await squadDataService.saveSuggestion(squad.squadId, suggestion);
-    sendChat(`Suggested stop: ${place.name} (${place.category})`);
+    sendChat(`Stop: ${place.name}`);
   };
 
   const votePlace = async (suggestionId: string, vote: boolean) => {
@@ -632,7 +632,7 @@ export const SquadProvider: React.FC<{
       createdAt: Date.now()
     };
     await squadDataService.setRegroupPoint(squad.squadId, regroupPoint);
-    sendChat(`Proposed regroup point: "${name}". Let's meet here!`, 'meet_here');
+    sendChat(`Meet here: ${name}`, 'meet_here');
   };
 
   const voteRegroup = async (accept: boolean) => {
@@ -669,7 +669,7 @@ export const SquadProvider: React.FC<{
       canonicalRoute: route
     };
     await squadDataService.saveSquad(updated);
-    sendChat(`Destination updated to: ${destination}`);
+    sendChat(`Destination: ${destination}`);
   };
 
   const removeMember = async (userId: string) => {
@@ -681,7 +681,7 @@ export const SquadProvider: React.FC<{
     if (!isHost || !squad) return;
     const squadId = squad.squadId;
     try {
-      await sendChat('The host has ended the squad session.');
+      await sendChat('Session ended');
       await squadDataService.endSquadSession(squadId, user?.id);
     } catch (e) {
       console.warn('Error ending squad session:', e);

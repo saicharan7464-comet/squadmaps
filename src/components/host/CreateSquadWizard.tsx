@@ -18,13 +18,8 @@ import {
   ArrowLeft,
   X,
   Navigation,
-  Flag,
-  MapPin,
-  Sparkles,
-  User,
-  Users
+  MapPin
 } from 'lucide-react';
-
 import { useAuth } from '../../features/auth/AuthContext';
 
 interface CreateSquadWizardProps {
@@ -42,13 +37,21 @@ interface CreateSquadWizardProps {
   onStartNavigation?: () => void;
 }
 
-const VEHICLE_MODES: { id: VehicleMode; label: string; icon: any; desc: string }[] = [
-  { id: 'car', label: 'Car', icon: Car, desc: 'Optimized for cars & highways' },
-  { id: 'motorcycle', label: 'Motorcycle', icon: Bike, desc: 'Agile 2-wheeler navigation' },
-  { id: 'bicycle', label: 'Bicycle', icon: Bike, desc: 'Dedicated bike-friendly routes' },
-  { id: 'walking', label: 'Walking', icon: Footprints, desc: 'Pedestrian corridors & paths' },
-  { id: 'transit', label: 'Transit', icon: Bus, desc: 'Public transit friendly' }
+const VEHICLE_MODES: { id: VehicleMode; label: string; icon: any }[] = [
+  { id: 'car', label: 'Car', icon: Car },
+  { id: 'motorcycle', label: 'Bike', icon: Bike },
+  { id: 'bicycle', label: 'Cycle', icon: Bike },
+  { id: 'walking', label: 'Walk', icon: Footprints },
+  { id: 'transit', label: 'Transit', icon: Bus }
 ];
+
+const STEP_TITLES: Record<1 | 2 | 3 | 4 | 5, string> = {
+  1: 'New squad',
+  2: 'Vehicle',
+  3: 'Routing',
+  4: 'Route',
+  5: 'Invite'
+};
 
 export const CreateSquadWizard: React.FC<CreateSquadWizardProps> = ({
   isOpen,
@@ -65,7 +68,7 @@ export const CreateSquadWizard: React.FC<CreateSquadWizardProps> = ({
   const [vehicleMode, setVehicleMode] = useState<VehicleMode>('car');
   const [routes, setRoutes] = useState<Route[]>([]);
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
-  const [isLoadingRoutes, setIsLoadingRoutes] = useState(false);
+  const [, setIsLoadingRoutes] = useState(false);
   const [createdSquadId, setCreatedSquadId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -73,7 +76,6 @@ export const CreateSquadWizard: React.FC<CreateSquadWizardProps> = ({
 
   const prevIsOpenRef = useRef(false);
 
-  // Synchronize hostName with user profile and reset wizard state ONLY when the modal transitions from closed to open
   useEffect(() => {
     if (isOpen && !prevIsOpenRef.current) {
       setStep(1);
@@ -89,7 +91,6 @@ export const CreateSquadWizard: React.FC<CreateSquadWizardProps> = ({
     prevIsOpenRef.current = isOpen;
   }, [isOpen]);
 
-  // Synchronize hostName if user profile arrives later and hostName was not yet filled
   useEffect(() => {
     if (user?.name && !hostName && step === 1) {
       setHostName(user.name);
@@ -98,15 +99,13 @@ export const CreateSquadWizard: React.FC<CreateSquadWizardProps> = ({
 
   if (!isOpen) return null;
 
-  // Step 1: Select Destination
   const handleSelectPlace = async (place: Place) => {
     setSelectedPlace(place);
     if (!squadName.trim()) {
-      setSquadName(`Trip to ${place.name}`);
+      setSquadName(place.name);
     }
   };
 
-  // Step 2: Select Vehicle & Calculate Routes
   const handleVehicleSelect = async (mode: VehicleMode) => {
     setVehicleMode(mode);
     if (!selectedPlace) return;
@@ -114,61 +113,37 @@ export const CreateSquadWizard: React.FC<CreateSquadWizardProps> = ({
     setStep(3);
     setIsLoadingRoutes(true);
 
-    const origin: LatLng = userLocation || { lat: 17.385, lng: 78.4867 }; // Default origin if GPS not yet granted
-    try {
-      let calculatedRoutes = await routingProvider.calculateRoutes(
-        origin,
-        selectedPlace.coordinates,
-        mode
-      );
-
-      if (!calculatedRoutes || calculatedRoutes.length === 0) {
-        const dist = Math.round(
-          Math.hypot(selectedPlace.coordinates.lat - origin.lat, selectedPlace.coordinates.lng - origin.lng) * 111000
-        );
-        calculatedRoutes = [
-          {
-            id: `route-fallback-${Date.now()}`,
-            name: `Direct Route to ${selectedPlace.name}`,
-            distance: dist,
-            duration: Math.round(dist / 11),
-            summary: 'Direct Path',
-            polyline: [origin, selectedPlace.coordinates],
-            steps: [],
-            bounds: {
-              north: Math.max(origin.lat, selectedPlace.coordinates.lat),
-              south: Math.min(origin.lat, selectedPlace.coordinates.lat),
-              east: Math.max(origin.lng, selectedPlace.coordinates.lng),
-              west: Math.min(origin.lng, selectedPlace.coordinates.lng)
-            }
-          }
-        ];
-      }
-
-      setRoutes(calculatedRoutes);
-      setSelectedRouteIndex(0);
-    } catch (err) {
-      console.warn('Failed to calculate routes, using fallback direct route:', err);
+    const origin: LatLng = userLocation || { lat: 17.385, lng: 78.4867 };
+    const buildFallback = (): Route => {
       const dist = Math.round(
         Math.hypot(selectedPlace.coordinates.lat - origin.lat, selectedPlace.coordinates.lng - origin.lng) * 111000
       );
-      setRoutes([
-        {
-          id: `route-fallback-${Date.now()}`,
-          name: `Direct Route to ${selectedPlace.name}`,
-          distance: dist,
-          duration: Math.round(dist / 11),
-          summary: 'Direct Path',
-          polyline: [origin, selectedPlace.coordinates],
-          steps: [],
-          bounds: {
-            north: Math.max(origin.lat, selectedPlace.coordinates.lat),
-            south: Math.min(origin.lat, selectedPlace.coordinates.lat),
-            east: Math.max(origin.lng, selectedPlace.coordinates.lng),
-            west: Math.min(origin.lng, selectedPlace.coordinates.lng)
-          }
+      return {
+        id: `route-fallback-${Date.now()}`,
+        name: `Direct to ${selectedPlace.name}`,
+        distance: dist,
+        duration: Math.round(dist / 11),
+        summary: 'Direct',
+        polyline: [origin, selectedPlace.coordinates],
+        steps: [],
+        bounds: {
+          north: Math.max(origin.lat, selectedPlace.coordinates.lat),
+          south: Math.min(origin.lat, selectedPlace.coordinates.lat),
+          east: Math.max(origin.lng, selectedPlace.coordinates.lng),
+          west: Math.min(origin.lng, selectedPlace.coordinates.lng)
         }
-      ]);
+      };
+    };
+
+    try {
+      let calculatedRoutes = await routingProvider.calculateRoutes(origin, selectedPlace.coordinates, mode);
+      if (!calculatedRoutes || calculatedRoutes.length === 0) {
+        calculatedRoutes = [buildFallback()];
+      }
+      setRoutes(calculatedRoutes);
+      setSelectedRouteIndex(0);
+    } catch {
+      setRoutes([buildFallback()]);
       setSelectedRouteIndex(0);
     } finally {
       setIsLoadingRoutes(false);
@@ -176,13 +151,11 @@ export const CreateSquadWizard: React.FC<CreateSquadWizardProps> = ({
     }
   };
 
-  // Step 4: Finalize Squad Creation
   const handleFinalizeSquad = async () => {
     if (!selectedPlace || routes.length === 0 || isSubmitting) return;
     const chosenRoute = routes[selectedRouteIndex] || routes[0];
-
-    const finalName = squadName.trim() || `Trip to ${selectedPlace.name}`;
-    const finalHostName = hostName.trim() || user?.name || 'Squad Leader';
+    const finalName = squadName.trim() || selectedPlace.name;
+    const finalHostName = hostName.trim() || user?.name || 'Host';
 
     setIsSubmitting(true);
     setSubmitError(null);
@@ -196,12 +169,10 @@ export const CreateSquadWizard: React.FC<CreateSquadWizardProps> = ({
         chosenRoute,
         finalHostName
       );
-
       setCreatedSquadId(squadId);
       setStep(5);
     } catch (err: any) {
-      console.error('Failed to create squad in step 4:', err);
-      setSubmitError(err?.message || 'Failed to create squad. Please try again.');
+      setSubmitError(err?.message || 'Could not create squad');
     } finally {
       setIsSubmitting(false);
     }
@@ -216,29 +187,23 @@ export const CreateSquadWizard: React.FC<CreateSquadWizardProps> = ({
   };
 
   const handleWhatsApp = () => {
-    const text = encodeURIComponent(
-      `🚗 Join our Squad on SquadMaps for our trip to ${selectedPlace?.name}!\n\nTap to join & track our convoy: ${inviteUrl}`
-    );
+    const text = encodeURIComponent(`Join ${squadName || selectedPlace?.name} on SquadMaps: ${inviteUrl}`);
     window.open(`https://wa.me/?text=${text}`, '_blank');
   };
 
   return (
-    <div
-      className="modal-overlay"
-      onClick={onClose}
-    >
+    <div className="modal-overlay" onClick={onClose}>
       <div
-        className="cockpit-card animate-modal-in"
+        className="surface-card animate-modal-in"
         style={{
           width: '100%',
-          maxWidth: '560px',
+          maxWidth: '460px',
           maxHeight: '90vh',
           overflowY: 'auto',
-          padding: '30px 26px',
-          boxShadow: 'var(--shadow-elevated)',
-          position: 'relative',
-          backgroundColor: 'var(--bg-elevated)',
-          border: '1px solid var(--border-medium)'
+          padding: '24px',
+          backgroundColor: 'var(--bg-surface)',
+          border: '1px solid var(--border-medium)',
+          boxShadow: 'var(--shadow-lg)'
         }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -246,183 +211,114 @@ export const CreateSquadWizard: React.FC<CreateSquadWizardProps> = ({
         aria-labelledby="wizard-title"
       >
         {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-              <span className="badge badge-blue" style={{ fontSize: '10px', letterSpacing: '0.6px' }}>
-                STEP {step} OF 5
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+              <span className="font-mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                {step}/5
               </span>
-              <div style={{ display: 'flex', gap: '5px' }}>
+              <div style={{ display: 'flex', gap: '4px' }}>
                 {[1, 2, 3, 4, 5].map((s) => (
                   <div
                     key={s}
                     style={{
-                      width: '20px',
-                      height: '3px',
-                      borderRadius: '2px',
-                      backgroundColor: s <= step ? 'var(--accent-primary)' : 'var(--border-subtle)',
-                      transition: 'background-color 0.25s'
+                      width: '16px',
+                      height: '2px',
+                      borderRadius: '1px',
+                      backgroundColor: s <= step ? 'var(--accent-primary)' : 'var(--border-medium)'
                     }}
                   />
                 ))}
               </div>
             </div>
-            <h2 id="wizard-title" style={{ fontSize: '22px', fontWeight: 800, color: '#FFFFFF', margin: 0, letterSpacing: '-0.3px' }}>
-              {step === 1 && 'Create Convoy Squad'}
-              {step === 2 && 'Select Vehicle Mode'}
-              {step === 3 && 'Calculating Best Routes...'}
-              {step === 4 && 'Choose Squad Route'}
-              {step === 5 && 'Squad Ready! Invite Convoy'}
+            <h2 id="wizard-title" style={{ fontSize: '20px', fontWeight: 500, color: 'var(--text-primary)', margin: 0 }}>
+              {STEP_TITLES[step]}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="btn-icon"
-            aria-label="Close dialog"
-            style={{ width: '36px', height: '36px', color: 'var(--text-secondary)' }}
+            className="btn-ghost"
+            aria-label="Close"
+            style={{ width: '32px', height: '32px', padding: 0 }}
           >
-            <X size={18} />
+            <X size={16} strokeWidth={1.5} />
           </button>
         </div>
 
-        {/* STEP 1: Host Name, Squad Name & Destination */}
+        {/* Step 1: Details & Destination */}
         {step === 1 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-              Set up your convoy identity and choose the destination everyone will navigate to together.
-            </p>
-
-            {/* Host Identity & Squad Name Card */}
-            <div
-              className="elevated-card"
-              style={{
-                padding: '18px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '14px',
-                border: '1px solid var(--border-subtle)'
-              }}
-            >
-              {/* Host Name Field */}
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <label htmlFor="wizard-host-name" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <User size={15} color="var(--accent-cyan)" />
-                    <span>Your Host Name</span>
-                  </label>
-                  <span className="badge badge-cyan" style={{ fontSize: '10px' }}>
-                    Convoy Lead
-                  </span>
-                </div>
-                <input
-                  id="wizard-host-name"
-                  type="text"
-                  value={hostName}
-                  onChange={(e) => setHostName(e.target.value)}
-                  placeholder="Enter your callsign (e.g. Alex, Scout-1)"
-                  className="input-base"
-                  style={{ width: '100%', fontSize: '14px', fontWeight: 600 }}
-                  autoComplete="nickname"
-                />
-                <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px', display: 'block' }}>
-                  This name will be broadcast to all convoy members on the live GPS map.
-                </span>
-              </div>
-
-              {/* Squad Name Field */}
-              <div>
-                <label htmlFor="wizard-squad-name" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                  <Flag size={15} color="var(--accent-cyan)" />
-                  <span>Squad / Trip Name</span>
-                </label>
-                <input
-                  id="wizard-squad-name"
-                  type="text"
-                  value={squadName}
-                  onChange={(e) => setSquadName(e.target.value)}
-                  placeholder={selectedPlace ? `Trip to ${selectedPlace.name}` : "e.g. Weekend Coastal Run or Mountain Trail"}
-                  className="input-base"
-                  style={{ width: '100%', fontSize: '14px', fontWeight: 600 }}
-                />
-              </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div>
+              <label htmlFor="wizard-host-name" style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
+                Host name
+              </label>
+              <input
+                id="wizard-host-name"
+                type="text"
+                value={hostName}
+                onChange={(e) => setHostName(e.target.value)}
+                placeholder="Your name"
+                className="input-base"
+                autoComplete="nickname"
+              />
             </div>
 
-            {/* Destination Selection */}
             <div>
-              <label style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                <MapPin size={15} color="var(--accent-cyan)" />
-                <span>Destination</span>
+              <label htmlFor="wizard-squad-name" style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
+                Squad name
+              </label>
+              <input
+                id="wizard-squad-name"
+                type="text"
+                value={squadName}
+                onChange={(e) => setSquadName(e.target.value)}
+                placeholder="Weekend run"
+                className="input-base"
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
+                Destination
               </label>
 
               {!selectedPlace ? (
-                <div>
-                  <PlaceSearchBox
-                    userLocation={userLocation}
-                    onSelectPlace={handleSelectPlace}
-                    placeholder="Search city, airport, landmark, or venue..."
-                    showCategories={false}
-                  />
-                </div>
+                <PlaceSearchBox
+                  userLocation={userLocation}
+                  onSelectPlace={handleSelectPlace}
+                  placeholder="Search destination"
+                  showCategories={false}
+                />
               ) : (
                 <div
-                  className="elevated-card animate-fade-in"
                   style={{
-                    padding: '14px 16px',
+                    padding: '10px 12px',
+                    borderRadius: 'var(--radius-sm)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    border: '1.5px solid var(--accent-cyan)',
-                    backgroundColor: 'rgba(0, 217, 232, 0.08)'
+                    gap: '10px',
+                    border: '1px solid var(--border-active)',
+                    backgroundColor: 'var(--bg-primary)'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-                    <div
-                      style={{
-                        width: '40px',
-                        height: '40px',
-                        borderRadius: 'var(--radius-sm)',
-                        backgroundColor: 'rgba(0, 217, 232, 0.16)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0
-                      }}
-                    >
-                      <MapPin size={20} color="var(--accent-cyan)" />
-                    </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                    <MapPin size={15} strokeWidth={1.5} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />
                     <div style={{ minWidth: 0 }}>
-                      <div
-                        style={{
-                          fontSize: '15px',
-                          fontWeight: 800,
-                          color: 'var(--text-primary)',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
+                      <div style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {selectedPlace.name}
                       </div>
-                      <div
-                        style={{
-                          fontSize: '12px',
-                          color: 'var(--text-secondary)',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {selectedPlace.address}
                       </div>
                     </div>
                   </div>
-
                   <button
                     type="button"
                     onClick={() => setSelectedPlace(null)}
                     className="btn-secondary"
-                    style={{ fontSize: '12px', padding: '6px 12px', flexShrink: 0 }}
+                    style={{ height: '28px', fontSize: '12px', padding: '0 10px', flexShrink: 0 }}
                   >
                     Change
                   </button>
@@ -430,441 +326,190 @@ export const CreateSquadWizard: React.FC<CreateSquadWizardProps> = ({
               )}
             </div>
 
-            {/* Bottom Continue Button */}
-            <div style={{ marginTop: '6px' }}>
-              <button
-                type="button"
-                disabled={!selectedPlace || !hostName.trim()}
-                onClick={() => setStep(2)}
-                className="btn-primary"
-                style={{
-                  width: '100%',
-                  padding: '14px',
-                  fontSize: '15px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px'
-                }}
-              >
-                <span>Continue to Vehicle Selection</span>
-                <ArrowRight size={18} />
-              </button>
-
-              {(!selectedPlace || !hostName.trim()) && (
-                <p style={{ fontSize: '12px', color: 'var(--accent-amber)', textAlign: 'center', marginTop: '10px' }}>
-                  {!hostName.trim()
-                    ? '⚠️ Please enter your host callsign above to proceed.'
-                    : '📍 Please search and select a destination above to proceed.'}
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* STEP 2: Choose Vehicle Mode */}
-        {step === 2 && selectedPlace && (
-          <div>
-            <div
-              className="elevated-card"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                padding: '12px 16px',
-                marginBottom: '16px'
-              }}
-            >
-              <div
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: 'var(--radius-sm)',
-                  backgroundColor: 'rgba(0, 217, 232, 0.12)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0
-                }}
-              >
-                <Flag size={18} color="var(--accent-cyan)" />
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {selectedPlace.name}
-                </div>
-                <div style={{ fontSize: '12px', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {selectedPlace.address}
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {VEHICLE_MODES.map((mode) => {
-                const Icon = mode.icon;
-                const isSelected = vehicleMode === mode.id;
-                return (
-                  <div
-                    key={mode.id}
-                    onClick={() => handleVehicleSelect(mode.id)}
-                    className="elevated-card"
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleVehicleSelect(mode.id);
-                      }
-                    }}
-                    style={{
-                      padding: '14px 18px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      cursor: 'pointer',
-                      border: isSelected ? '1.5px solid var(--accent-cyan)' : '1px solid var(--border-subtle)',
-                      backgroundColor: isSelected ? 'rgba(0, 217, 232, 0.08)' : 'var(--bg-elevated)',
-                      transition: 'border-color 0.15s, background-color 0.15s'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                      <div
-                        style={{
-                          width: '42px',
-                          height: '42px',
-                          borderRadius: 'var(--radius-sm)',
-                          backgroundColor: isSelected ? 'rgba(0, 217, 232, 0.2)' : 'rgba(255, 255, 255, 0.05)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                      >
-                        <Icon size={20} color={isSelected ? 'var(--accent-cyan)' : 'var(--text-secondary)'} />
-                      </div>
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--text-primary)' }}>{mode.label}</div>
-                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{mode.desc}</div>
-                      </div>
-                    </div>
-                    <ArrowRight size={18} color={isSelected ? 'var(--accent-cyan)' : 'var(--text-muted)'} />
-                  </div>
-                );
-              })}
-            </div>
-
             <button
               type="button"
-              onClick={() => setStep(1)}
-              className="btn-secondary"
-              style={{ marginTop: '16px', width: '100%', fontSize: '13px', padding: '12px' }}
+              disabled={!selectedPlace || !hostName.trim()}
+              onClick={() => setStep(2)}
+              className="btn-primary"
+              style={{ width: '100%', height: '40px', marginTop: '4px' }}
             >
-              <ArrowLeft size={16} /> Back to Search
+              <span>Next</span>
+              <ArrowRight size={15} strokeWidth={1.5} />
             </button>
           </div>
         )}
 
-        {/* STEP 3: Loading Routes */}
-        {step === 3 && (
-          <div style={{ textAlign: 'center', padding: '48px 0' }}>
-            <div
-              style={{
-                width: '48px',
-                height: '48px',
-                borderRadius: '50%',
-                border: '3px solid var(--accent-cyan)',
-                borderTopColor: 'transparent',
-                animation: 'radarSweep 1s linear infinite',
-                margin: '0 auto 18px'
-              }}
-            />
-            <h3 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>
-              Calculating Optimal Routes
-            </h3>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
-              Finding the fastest route for the convoy to {selectedPlace?.name}...
-            </p>
+        {/* Step 2: Vehicle */}
+        {step === 2 && selectedPlace && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+              <MapPin size={14} strokeWidth={1.5} color="var(--text-muted)" />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selectedPlace.name}</span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              {VEHICLE_MODES.map((mode) => {
+                const Icon = mode.icon;
+                const isSelected = vehicleMode === mode.id;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => handleVehicleSelect(mode.id)}
+                    style={{
+                      height: '44px',
+                      padding: '0 14px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      borderRadius: 'var(--radius-sm)',
+                      border: `1px solid ${isSelected ? 'var(--border-active)' : 'var(--border-subtle)'}`,
+                      backgroundColor: isSelected ? 'var(--bg-elevated)' : 'var(--bg-primary)',
+                      color: 'var(--text-primary)',
+                      fontWeight: 500,
+                      fontSize: '14px'
+                    }}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <Icon size={16} strokeWidth={1.5} color={isSelected ? 'var(--accent-cyan)' : 'var(--text-secondary)'} />
+                      {mode.label}
+                    </span>
+                    <ArrowRight size={15} strokeWidth={1.5} color="var(--text-muted)" />
+                  </button>
+                );
+              })}
+            </div>
+
+            <button type="button" onClick={() => setStep(1)} className="btn-secondary" style={{ width: '100%', height: '38px' }}>
+              <ArrowLeft size={15} strokeWidth={1.5} />
+              <span>Back</span>
+            </button>
           </div>
         )}
 
-        {/* STEP 4: Choose Route & Confirm Squad */}
-        {step === 4 && (
-          <div>
-            {/* Convoy Summary Card */}
+        {/* Step 3: Loading */}
+        {step === 3 && (
+          <div style={{ textAlign: 'center', padding: '40px 0' }}>
             <div
-              className="elevated-card"
+              className="animate-spin"
               style={{
-                padding: '14px 16px',
-                marginBottom: '18px',
-                border: '1px solid var(--border-subtle)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                backgroundColor: 'rgba(0, 217, 232, 0.05)'
+                width: '28px',
+                height: '28px',
+                borderRadius: '50%',
+                border: '2px solid var(--border-medium)',
+                borderTopColor: 'var(--text-primary)',
+                margin: '0 auto 12px'
               }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-                <div
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'rgba(0, 217, 232, 0.15)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0
-                  }}
-                >
-                  <Users size={18} color="var(--accent-cyan)" />
+            />
+            <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Finding routes</span>
+          </div>
+        )}
+
+        {/* Step 4: Route Selection */}
+        {step === 4 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {squadName.trim() || selectedPlace?.name}
                 </div>
-                <div style={{ minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: '15px',
-                      fontWeight: 800,
-                      color: 'var(--text-primary)',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    {squadName.trim() || `Trip to ${selectedPlace?.name}`}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '12px',
-                      color: 'var(--text-secondary)',
-                      marginTop: '2px',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    Host: <strong style={{ color: 'var(--accent-cyan)' }}>{hostName.trim() || user?.name || 'Squad Leader'}</strong> • {selectedPlace?.name}
-                  </div>
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  {hostName.trim() || user?.name || 'Host'} · {selectedPlace?.name}
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="btn-secondary"
-                style={{ fontSize: '12px', padding: '6px 12px', flexShrink: 0 }}
-              >
+              <button type="button" onClick={() => setStep(1)} className="btn-ghost" style={{ fontSize: '12px', padding: '4px 8px' }}>
                 Edit
               </button>
             </div>
 
-            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>
-              Route Options (Entire convoy syncs to this path)
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '20px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {routes.map((route, idx) => {
                 const isSelected = selectedRouteIndex === idx;
                 return (
-                  <div
+                  <button
                     key={route.id}
+                    type="button"
                     onClick={() => setSelectedRouteIndex(idx)}
-                    className="elevated-card"
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelectedRouteIndex(idx);
-                      }
-                    }}
                     style={{
-                      padding: '14px 18px',
+                      padding: '12px 14px',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      cursor: 'pointer',
-                      border: isSelected ? '1.5px solid var(--accent-cyan)' : '1px solid var(--border-subtle)',
-                      backgroundColor: isSelected ? 'rgba(0, 217, 232, 0.08)' : 'var(--bg-elevated)',
-                      transition: 'border-color 0.15s, background-color 0.15s'
+                      borderRadius: 'var(--radius-sm)',
+                      border: `1px solid ${isSelected ? 'var(--border-active)' : 'var(--border-subtle)'}`,
+                      backgroundColor: isSelected ? 'var(--bg-elevated)' : 'var(--bg-primary)',
+                      textAlign: 'left'
                     }}
                   >
                     <div>
-                      <div style={{ fontWeight: 800, fontSize: '15px', color: 'var(--text-primary)' }}>{route.name}</div>
-                      <div style={{ display: 'flex', gap: '8px', fontSize: '13px', marginTop: '3px' }}>
-                        <span className="font-mono text-green" style={{ fontWeight: 700 }}>
-                          {formatDuration(route.duration)}
-                        </span>
-                        <span style={{ color: 'var(--text-muted)' }}>•</span>
-                        <span className="font-mono" style={{ color: 'var(--text-secondary)' }}>
-                          {formatDistance(route.distance)}
-                        </span>
+                      <div style={{ fontWeight: 500, fontSize: '14px', color: 'var(--text-primary)' }}>{route.name}</div>
+                      <div className="font-mono" style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                        {formatDuration(route.duration)} · {formatDistance(route.distance)}
                       </div>
                     </div>
-
-                    {isSelected && (
-                      <div
-                        style={{
-                          width: '24px',
-                          height: '24px',
-                          borderRadius: '50%',
-                          backgroundColor: 'var(--accent-cyan)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                      >
-                        <Check size={15} color="var(--text-inverse)" />
-                      </div>
-                    )}
-                  </div>
+                    {isSelected && <Check size={16} strokeWidth={1.5} color="var(--accent-cyan)" />}
+                  </button>
                 );
               })}
             </div>
 
             {submitError && (
-              <div
-                style={{
-                  padding: '10px 14px',
-                  backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                  border: '1px solid var(--accent-red)',
-                  borderRadius: 'var(--radius-sm)',
-                  color: 'var(--accent-red)',
-                  fontSize: '13px',
-                  marginBottom: '14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
-              >
-                <span>⚠️ {submitError}</span>
-              </div>
+              <div style={{ fontSize: '12px', color: 'var(--status-alert)' }}>{submitError}</div>
             )}
 
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={() => setStep(2)}
-                className="btn-secondary"
-                style={{ flex: 1, opacity: isSubmitting ? 0.6 : 1, padding: '14px' }}
-              >
-                <ArrowLeft size={16} /> Back
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button type="button" disabled={isSubmitting} onClick={() => setStep(2)} className="btn-secondary" style={{ flex: 1, height: '40px' }}>
+                <ArrowLeft size={15} strokeWidth={1.5} />
+                <span>Back</span>
               </button>
               <button
                 type="button"
                 disabled={isSubmitting || routes.length === 0}
                 onClick={handleFinalizeSquad}
                 className="btn-primary"
-                style={{
-                  flex: 2,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  opacity: isSubmitting || routes.length === 0 ? 0.7 : 1,
-                  cursor: isSubmitting || routes.length === 0 ? 'not-allowed' : 'pointer',
-                  padding: '14px'
-                }}
+                style={{ flex: 1.5, height: '40px' }}
               >
-                {isSubmitting ? (
-                  <>
-                    <div
-                      style={{
-                        width: '16px',
-                        height: '16px',
-                        borderRadius: '50%',
-                        border: '2px solid #000',
-                        borderTopColor: 'transparent',
-                        animation: 'radarSweep 0.8s linear infinite'
-                      }}
-                    />
-                    <span>Creating Convoy...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles size={18} />
-                    <span>Create Squad</span>
-                  </>
-                )}
+                {isSubmitting ? 'Creating' : 'Create'}
               </button>
             </div>
           </div>
         )}
 
-        {/* STEP 5: Success & Invite Sharing */}
+        {/* Step 5: Invite */}
         {step === 5 && (
-          <div style={{ textAlign: 'center', padding: '12px 4px' }}>
-            <div
-              style={{
-                width: '64px',
-                height: '64px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(0, 214, 160, 0.15)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 16px',
-                border: '1px solid rgba(0, 214, 160, 0.3)'
-              }}
-            >
-              <Check size={32} color="var(--accent-green)" />
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', textAlign: 'center' }}>
+            <div className="font-mono" style={{ fontSize: '16px', fontWeight: 500, color: 'var(--text-primary)' }}>
+              {createdSquadId}
             </div>
 
-            <h3 style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '6px' }}>
-              Squad #{createdSquadId} Created!
-            </h3>
-            <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '22px', lineHeight: 1.5 }}>
-              Share this invitation with your crew. Everyone will join the same live navigation map and stay in GPS sync.
-            </p>
-
-            {/* QR Code */}
-            <div
-              style={{
-                background: '#FFFFFF',
-                padding: '16px',
-                borderRadius: 'var(--radius-md)',
-                display: 'inline-block',
-                marginBottom: '16px',
-                boxShadow: 'var(--shadow-md)'
-              }}
-            >
-              <QRCodeSVG value={inviteUrl} size={160} level="M" />
+            <div style={{ background: '#ffffff', padding: '12px', borderRadius: 'var(--radius-sm)' }}>
+              <QRCodeSVG value={inviteUrl} size={152} level="M" />
             </div>
 
             <div
-              className="elevated-card font-mono"
+              className="font-mono"
               style={{
-                padding: '12px 14px',
-                fontSize: '13px',
-                color: 'var(--accent-cyan)',
-                marginBottom: '18px',
-                wordBreak: 'break-all',
-                textAlign: 'center',
-                border: '1px solid var(--border-subtle)'
+                width: '100%',
+                padding: '10px 12px',
+                fontSize: '11px',
+                color: 'var(--text-secondary)',
+                backgroundColor: 'var(--bg-primary)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: 'var(--radius-sm)',
+                wordBreak: 'break-all'
               }}
             >
               {inviteUrl}
             </div>
 
-            {/* Action Buttons */}
-            <div style={{ display: 'flex', gap: '10px', marginBottom: '14px' }}>
-              <button type="button" onClick={handleCopy} className="btn-secondary" style={{ flex: 1, padding: '12px' }}>
-                {copied ? <Check size={16} color="var(--accent-green)" /> : <Copy size={16} />}
-                <span>{copied ? 'Copied' : 'Copy Link'}</span>
+            <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
+              <button type="button" onClick={handleCopy} className="btn-secondary" style={{ flex: 1, height: '38px' }}>
+                {copied ? <Check size={15} strokeWidth={1.5} color="var(--status-live)" /> : <Copy size={15} strokeWidth={1.5} />}
+                <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
-
-              <button
-                type="button"
-                onClick={handleWhatsApp}
-                className="btn-secondary"
-                style={{
-                  flex: 1,
-                  padding: '12px',
-                  backgroundColor: 'rgba(37, 211, 102, 0.1)',
-                  borderColor: 'rgba(37, 211, 102, 0.3)',
-                  color: '#25D366'
-                }}
-              >
-                <Share2 size={16} />
-                <span>WhatsApp</span>
+              <button type="button" onClick={handleWhatsApp} className="btn-secondary" style={{ flex: 1, height: '38px' }}>
+                <Share2 size={15} strokeWidth={1.5} />
+                <span>Share</span>
               </button>
             </div>
 
@@ -875,9 +520,10 @@ export const CreateSquadWizard: React.FC<CreateSquadWizardProps> = ({
                 onStartNavigation?.();
               }}
               className="btn-primary"
-              style={{ width: '100%', padding: '14px', fontSize: '15px' }}
+              style={{ width: '100%', height: '40px' }}
             >
-              <Navigation size={18} /> Start Navigation
+              <Navigation size={15} strokeWidth={1.5} />
+              <span>Start</span>
             </button>
           </div>
         )}

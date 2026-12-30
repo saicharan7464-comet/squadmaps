@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ChatMessage, QuickActionType } from '../../types/chat';
-import { Send, MessageSquare, X, Clock, Coffee, Fuel, AlertTriangle, CheckCircle, Navigation } from 'lucide-react';
+import { Send, X, Clock, Coffee, Fuel, AlertTriangle, CheckCircle, Navigation } from 'lucide-react';
 
 interface SquadChatDrawerProps {
   isOpen: boolean;
@@ -10,13 +10,13 @@ interface SquadChatDrawerProps {
   onSendMessage: (text: string, quickAction?: QuickActionType) => void;
 }
 
-const QUICK_ACTIONS: { id: QuickActionType; label: string; icon: any; color: string }[] = [
-  { id: 'wait_for_me', label: 'Wait for me', icon: Clock, color: 'var(--status-warning)' },
-  { id: 'stopping', label: 'I am stopping', icon: AlertTriangle, color: 'var(--status-alert)' },
-  { id: 'fuel_stop', label: 'Fuel stop', icon: Fuel, color: 'var(--accent-cyan)' },
-  { id: 'food_stop', label: 'Food stop', icon: Coffee, color: 'var(--status-arrived)' },
-  { id: 'reached', label: 'Reached', icon: CheckCircle, color: 'var(--status-live)' },
-  { id: 'meet_here', label: "Let's meet here", icon: Navigation, color: 'var(--accent-primary)' }
+const QUICK_ACTIONS: { id: QuickActionType; label: string; icon: any }[] = [
+  { id: 'wait_for_me', label: 'Wait', icon: Clock },
+  { id: 'stopping', label: 'Stopping', icon: AlertTriangle },
+  { id: 'fuel_stop', label: 'Fuel', icon: Fuel },
+  { id: 'food_stop', label: 'Food', icon: Coffee },
+  { id: 'reached', label: 'Arrived', icon: CheckCircle },
+  { id: 'meet_here', label: 'Meet here', icon: Navigation }
 ];
 
 export const SquadChatDrawer: React.FC<SquadChatDrawerProps> = ({
@@ -29,7 +29,6 @@ export const SquadChatDrawer: React.FC<SquadChatDrawerProps> = ({
   const [inputText, setInputText] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom on new messages
   useEffect(() => {
     if (isOpen) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -45,99 +44,70 @@ export const SquadChatDrawer: React.FC<SquadChatDrawerProps> = ({
     setInputText('');
   };
 
-  const handleQuickAction = (qa: { id: QuickActionType; label: string }) => {
-    onSendMessage(qa.label, qa.id);
-  };
-
   return (
     <div
+      className="modal-overlay"
       style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(5, 8, 17, 0.78)',
-        backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)',
-        zIndex: 'var(--z-bottom-sheet)',
-        display: 'flex',
-        justifyContent: 'flex-end'
+        justifyContent: 'flex-end',
+        alignItems: 'stretch',
+        padding: 0,
+        zIndex: 'var(--z-bottom-sheet)'
       }}
       onClick={onClose}
     >
       <div
-        className="animate-slide-up"
+        className="animate-modal-in"
         style={{
           width: '100%',
-          maxWidth: '420px',
+          maxWidth: '380px',
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          backgroundColor: 'var(--bg-elevated)',
+          backgroundColor: 'var(--bg-primary)',
           borderLeft: '1px solid var(--border-medium)',
-          boxShadow: 'var(--shadow-elevated)'
+          boxShadow: 'var(--shadow-lg)'
         }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="Squad Radio Drawer"
+        aria-label="Chat"
       >
         {/* Header */}
         <div
           style={{
-            padding: '16px 20px',
+            height: '56px',
+            padding: '0 16px',
             borderBottom: '1px solid var(--border-subtle)',
             display: 'flex',
             justifyContent: 'space-between',
-            alignItems: 'center',
-            backgroundColor: 'var(--bg-primary)'
+            alignItems: 'center'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div
-              style={{
-                width: '34px',
-                height: '34px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'rgba(0, 102, 255, 0.15)',
-                border: '1px solid rgba(0, 102, 255, 0.3)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              <MessageSquare size={18} color="var(--accent-cyan)" />
-            </div>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#FFFFFF', margin: 0 }}>
-                  Convoy Radio
-                </h3>
-                <span className="status-beacon-live" style={{ width: '6px', height: '6px' }} title="Live GPS Channel" />
-              </div>
-              <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>
-                Real-Time Channel
-              </span>
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: 500, color: 'var(--text-primary)', margin: 0 }}>
+              Chat
+            </h3>
+            <span className="status-beacon-live" />
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="btn-icon"
-            aria-label="Close radio drawer"
-            style={{ width: '34px', height: '34px', color: 'var(--text-secondary)' }}
+            className="btn-ghost"
+            aria-label="Close"
+            style={{ width: '32px', height: '32px', padding: 0 }}
           >
-            <X size={18} />
+            <X size={16} strokeWidth={1.5} />
           </button>
         </div>
 
-        {/* Quick Action Chips Bar */}
+        {/* Quick Actions */}
         <div
           style={{
             padding: '10px 16px',
             borderBottom: '1px solid var(--border-subtle)',
             display: 'flex',
-            gap: '8px',
+            gap: '6px',
             overflowX: 'auto',
-            scrollbarWidth: 'none',
-            backgroundColor: 'var(--bg-surface)'
+            scrollbarWidth: 'none'
           }}
         >
           {QUICK_ACTIONS.map((qa) => {
@@ -146,31 +116,25 @@ export const SquadChatDrawer: React.FC<SquadChatDrawerProps> = ({
               <button
                 key={qa.id}
                 type="button"
-                onClick={() => handleQuickAction(qa)}
+                onClick={() => onSendMessage(qa.label, qa.id)}
+                className="btn-secondary"
                 style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 12px',
-                  borderRadius: 'var(--radius-full)',
-                  fontSize: '11px',
-                  fontWeight: 700,
+                  height: '28px',
+                  padding: '0 10px',
+                  fontSize: '12px',
+                  gap: '5px',
                   whiteSpace: 'nowrap',
-                  backgroundColor: 'rgba(10, 15, 29, 0.7)',
-                  color: qa.color,
-                  border: `1px solid ${qa.color}44`,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease'
+                  borderRadius: 'var(--radius-xs)'
                 }}
               >
-                <Icon size={13} />
+                <Icon size={12} strokeWidth={1.5} color="var(--text-secondary)" />
                 <span>{qa.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Messages Feed */}
+        {/* Messages */}
         <div
           style={{
             flex: 1,
@@ -183,13 +147,14 @@ export const SquadChatDrawer: React.FC<SquadChatDrawerProps> = ({
           }}
         >
           {messages.length === 0 ? (
-            <div style={{ margin: 'auto', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', maxWidth: '240px', lineHeight: 1.5 }}>
-              No radio messages yet. Tap a quick status above or type a message to coordinate with the convoy!
+            <div style={{ margin: 'auto', color: 'var(--text-muted)', fontSize: '13px' }}>
+              No messages
             </div>
           ) : (
             messages.map((msg) => {
               const isMe = msg.senderId === currentUserId;
               const isAlert = msg.type === 'alert' || msg.type === 'quick_action';
+              const time = new Date(msg.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
               return (
                 <div
@@ -198,72 +163,37 @@ export const SquadChatDrawer: React.FC<SquadChatDrawerProps> = ({
                     display: 'flex',
                     flexDirection: 'column',
                     alignSelf: isMe ? 'flex-end' : 'flex-start',
-                    maxWidth: '85%'
+                    maxWidth: '82%'
                   }}
                 >
-                  {!isMe && (
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '8px',
-                        marginBottom: '3px',
-                        paddingLeft: '2px',
-                        maxWidth: '100%'
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 800,
-                          color: msg.senderColor || 'var(--accent-cyan)',
-                          letterSpacing: '0.2px'
-                        }}
-                      >
-                        {msg.senderName && msg.senderName.trim().length > 14
-                          ? `${msg.senderName.trim().substring(0, 12)}...`
-                          : (msg.senderName || 'Rider')}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      marginBottom: '4px',
+                      alignSelf: isMe ? 'flex-end' : 'flex-start'
+                    }}
+                  >
+                    {!isMe && (
+                      <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-secondary)' }}>
+                        {msg.senderName || 'Rider'}
                       </span>
-                      <span className="font-mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                        {new Date(msg.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                      </span>
-                    </div>
-                  )}
-
-                  {isMe && (
-                    <div
-                      className="font-mono"
-                      style={{
-                        fontSize: '10px',
-                        color: 'var(--text-muted)',
-                        marginBottom: '3px',
-                        alignSelf: 'flex-end',
-                        paddingRight: '2px'
-                      }}
-                    >
-                      {new Date(msg.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                    </div>
-                  )}
+                    )}
+                    <span className="font-mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                      {time}
+                    </span>
+                  </div>
 
                   <div
                     style={{
-                      padding: '10px 14px',
+                      padding: '8px 12px',
                       borderRadius: 'var(--radius-sm)',
-                      background: isMe
-                        ? 'linear-gradient(135deg, #0066FF 0%, #0052CC 100%)'
-                        : isAlert
-                        ? 'var(--bg-surface)'
-                        : 'var(--bg-elevated)',
-                      color: '#FFFFFF',
-                      border: isAlert
-                        ? `1.5px solid ${msg.senderColor || 'var(--status-warning)'}`
-                        : isMe
-                        ? '1px solid rgba(255, 255, 255, 0.2)'
-                        : '1px solid var(--border-subtle)',
-                      fontWeight: isAlert ? 700 : 500,
-                      fontSize: '14px',
-                      boxShadow: 'var(--shadow-sm)',
+                      backgroundColor: isMe ? 'var(--accent-primary)' : 'var(--bg-surface)',
+                      color: isMe ? '#ffffff' : 'var(--text-primary)',
+                      border: isAlert && !isMe ? '1px solid var(--border-strong)' : '1px solid var(--border-subtle)',
+                      fontSize: '13px',
+                      fontWeight: isAlert ? 500 : 400,
                       wordBreak: 'break-word'
                     }}
                   >
@@ -276,38 +206,33 @@ export const SquadChatDrawer: React.FC<SquadChatDrawerProps> = ({
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Chat Input */}
+        {/* Input */}
         <form
           onSubmit={handleSend}
           style={{
-            padding: '14px 16px',
+            padding: '12px 16px',
             borderTop: '1px solid var(--border-subtle)',
             display: 'flex',
             gap: '8px',
-            backgroundColor: 'var(--bg-surface)'
+            backgroundColor: 'var(--bg-primary)'
           }}
         >
           <input
             type="text"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
-            placeholder="Broadcast a radio message..."
+            placeholder="Message"
             className="input-base"
-            style={{
-              flex: 1,
-              padding: '10px 14px',
-              fontSize: '14px'
-            }}
+            style={{ flex: 1, height: '38px' }}
           />
-
           <button
             type="submit"
             disabled={!inputText.trim()}
             className="btn-primary"
-            aria-label="Send radio message"
-            style={{ padding: '10px 15px' }}
+            aria-label="Send"
+            style={{ width: '38px', height: '38px', padding: 0, flexShrink: 0 }}
           >
-            <Send size={16} />
+            <Send size={15} strokeWidth={1.5} />
           </button>
         </form>
       </div>

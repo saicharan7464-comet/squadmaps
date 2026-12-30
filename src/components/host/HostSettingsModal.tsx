@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Squad, SquadMember } from '../../types/squad';
 import { QRCodeSVG } from 'qrcode.react';
 import { getInviteUrl } from '../../utils/inviteUrl';
-import { Settings, X, Edit3, Trash2, AlertOctagon, UserX, Share2, Copy, Check } from 'lucide-react';
+import { X, UserX, Copy, Check } from 'lucide-react';
 
 interface HostSettingsModalProps {
   isOpen: boolean;
@@ -61,27 +61,18 @@ export const HostSettingsModal: React.FC<HostSettingsModalProps> = ({
   };
 
   return (
-    <div
-      className="modal-overlay"
-      style={{
-        zIndex: 'var(--z-modal)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px'
-      }}
-      onClick={onClose}
-    >
+    <div className="modal-overlay" onClick={onClose}>
       <div
-        className="cockpit-card animate-modal-in"
+        className="surface-card animate-modal-in"
         style={{
           width: '100%',
-          maxWidth: '520px',
+          maxWidth: '440px',
           maxHeight: '90vh',
           overflowY: 'auto',
           padding: '24px',
-          boxShadow: 'var(--shadow-xl)',
-          position: 'relative'
+          backgroundColor: 'var(--bg-surface)',
+          border: '1px solid var(--border-medium)',
+          boxShadow: 'var(--shadow-lg)'
         }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -89,48 +80,24 @@ export const HostSettingsModal: React.FC<HostSettingsModalProps> = ({
         aria-labelledby="host-controls-title"
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div
-              style={{
-                width: '38px',
-                height: '38px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'rgba(0, 102, 255, 0.12)',
-                border: '1px solid rgba(0, 102, 255, 0.3)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              <Settings size={20} color="var(--accent-cyan)" />
-            </div>
-            <div>
-              <h3 id="host-controls-title" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
-                Squad Host Controls
-              </h3>
-              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                Manage convoy settings and members
-              </span>
-            </div>
-          </div>
+          <h3 id="host-controls-title" style={{ fontSize: '18px', fontWeight: 500, color: 'var(--text-primary)', margin: 0 }}>
+            Settings
+          </h3>
           <button
             type="button"
             onClick={onClose}
-            className="btn-icon"
-            aria-label="Close host controls"
-            style={{ width: '34px', height: '34px', color: 'var(--text-secondary)' }}
+            className="btn-ghost"
+            aria-label="Close"
+            style={{ width: '32px', height: '32px', padding: 0 }}
           >
-            <X size={18} />
+            <X size={16} strokeWidth={1.5} />
           </button>
         </div>
 
-        {/* Rename Squad */}
+        {/* Rename */}
         <form onSubmit={handleRename} style={{ marginBottom: '20px' }}>
-          <label
-            htmlFor="host-squad-name"
-            style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.04em' }}
-          >
-            Squad Name
+          <label htmlFor="host-squad-name" style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
+            Name
           </label>
           <div style={{ display: 'flex', gap: '8px' }}>
             <input
@@ -139,111 +106,96 @@ export const HostSettingsModal: React.FC<HostSettingsModalProps> = ({
               value={squadName}
               onChange={(e) => setSquadName(e.target.value)}
               className="input-base"
-              style={{
-                flex: 1,
-                fontSize: '14px'
-              }}
+              style={{ flex: 1, height: '38px' }}
             />
             <button
               type="submit"
               disabled={squadName === squad.name}
               className="btn-primary"
-              style={{ padding: '10px 16px', fontSize: '13px', flexShrink: 0 }}
+              style={{ height: '38px', padding: '0 14px', fontSize: '13px', flexShrink: 0 }}
             >
               Save
             </button>
           </div>
         </form>
 
-        {/* QR Code & Shareable Invitation */}
+        {/* Invite QR */}
         <div
-          className="cockpit-card"
           style={{
-            padding: '20px',
+            padding: '16px',
             marginBottom: '20px',
             textAlign: 'center',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            backgroundColor: 'var(--bg-elevated)',
-            border: '1px solid var(--border-medium)'
+            backgroundColor: 'var(--bg-primary)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: 'var(--radius-sm)'
           }}
         >
-          <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Scan QR Code to Join Convoy
+          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
+            Invite QR
           </div>
-          <div style={{ background: '#FFFFFF', padding: '12px', borderRadius: 'var(--radius-md)', display: 'inline-block', boxShadow: '0 4px 16px rgba(0,0,0,0.3)' }}>
-            <QRCodeSVG value={inviteUrl} size={150} level="M" />
+          <div style={{ background: '#ffffff', padding: '12px', borderRadius: 'var(--radius-sm)', display: 'inline-block' }}>
+            <QRCodeSVG value={inviteUrl} size={136} level="M" />
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--accent-cyan)', fontWeight: 700, marginTop: '12px', wordBreak: 'break-all', fontFamily: 'monospace' }}>
+          <div className="font-mono" style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '12px', wordBreak: 'break-all' }}>
             {inviteUrl}
           </div>
           <button
             type="button"
             onClick={handleCopyLink}
             className="btn-secondary"
-            style={{ marginTop: '14px', fontSize: '13px', padding: '8px 16px' }}
+            style={{ marginTop: '12px', height: '34px', fontSize: '13px', padding: '0 14px' }}
           >
-            {copied ? <Check size={14} color="var(--status-live)" /> : <Copy size={14} />}
-            <span>{copied ? 'Copied' : 'Copy Invitation Link'}</span>
+            {copied ? <Check size={14} strokeWidth={1.5} color="var(--status-live)" /> : <Copy size={14} strokeWidth={1.5} />}
+            <span>{copied ? 'Copied' : 'Copy link'}</span>
           </button>
         </div>
 
-        {/* Manage Members */}
-        <div style={{ marginBottom: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Convoy Members ({members.length})
-            </span>
-            <span className="badge badge-cyan" style={{ fontSize: '10px' }}>
-              Host Privileges
-            </span>
+        {/* Members */}
+        <div style={{ marginBottom: '20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Members</span>
+            <span className="font-mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{members.length}</span>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             {members.map((m) => (
               <div
                 key={m.userId}
-                className="cockpit-card"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '10px 14px',
-                  backgroundColor: 'var(--bg-surface)'
+                  padding: '8px 10px',
+                  borderRadius: 'var(--radius-sm)',
+                  backgroundColor: 'var(--bg-primary)',
+                  border: '1px solid var(--border-subtle)'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
                   <img
                     src={m.profileImage}
                     alt={m.name}
-                    style={{ width: '32px', height: '32px', borderRadius: '50%', border: '1.5px solid var(--border-medium)' }}
+                    style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'var(--bg-elevated)' }}
                   />
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {m.name}
-                    </span>
-                    {m.isHost && (
-                      <span className="badge badge-cyan" style={{ fontSize: '9px', padding: '2px 6px' }}>
-                        HOST
-                      </span>
-                    )}
-                  </div>
+                  <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {m.name}
+                  </span>
+                  {m.isHost && (
+                    <span style={{ fontSize: '11px', color: 'var(--accent-cyan)' }}>Host</span>
+                  )}
                 </div>
 
                 {!m.isHost && m.userId !== currentUserId && (
                   <button
                     type="button"
                     onClick={() => onRemoveMember(m.userId)}
-                    title="Remove member from squad"
+                    title="Remove"
                     className="btn-ghost"
-                    style={{
-                      color: 'var(--status-alert)',
-                      padding: '6px 10px',
-                      fontSize: '12px',
-                      fontWeight: 600
-                    }}
+                    style={{ color: 'var(--status-alert)', padding: '4px 8px', fontSize: '12px' }}
                   >
-                    <UserX size={14} />
+                    <UserX size={14} strokeWidth={1.5} />
                     <span>Remove</span>
                   </button>
                 )}
@@ -252,54 +204,46 @@ export const HostSettingsModal: React.FC<HostSettingsModalProps> = ({
           </div>
         </div>
 
-        {/* End Squad Session */}
+        {/* End Session */}
         <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '16px' }}>
           {!confirmEnd ? (
             <button
               type="button"
               onClick={() => setConfirmEnd(true)}
-              className="btn-secondary"
-              style={{
-                width: '100%',
-                backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                borderColor: 'rgba(239, 68, 68, 0.3)',
-                color: 'var(--status-alert)',
-                padding: '12px',
-                fontWeight: 700
-              }}
+              className="btn-danger"
+              style={{ width: '100%', height: '38px', fontSize: '13px' }}
             >
-              <AlertOctagon size={18} />
-              <span>End Squad Session</span>
+              End squad
             </button>
           ) : (
-            <div style={{ textAlign: 'center' }}>
-              <p style={{ fontSize: '13px', color: 'var(--status-alert)', marginBottom: '14px', fontWeight: 600 }}>
-                Are you sure you want to end this squad? All members will be disconnected.
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', textAlign: 'center' }}>
+              <p style={{ fontSize: '13px', color: 'var(--status-alert)', margin: 0 }}>
+                End for everyone?
               </p>
-              <div style={{ display: 'flex', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={handleEndSquad}
-                  disabled={isEnding}
-                  className="btn-primary"
-                  style={{
-                    flex: 1,
-                    background: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
-                    color: '#FFFFFF',
-                    border: 'none',
-                    fontWeight: 700
-                  }}
-                >
-                  {isEnding ? 'Ending Squad...' : 'Yes, End Squad'}
-                </button>
+              <div style={{ display: 'flex', gap: '8px' }}>
                 <button
                   type="button"
                   onClick={() => setConfirmEnd(false)}
                   disabled={isEnding}
                   className="btn-secondary"
-                  style={{ flex: 1, fontWeight: 700 }}
+                  style={{ flex: 1, height: '36px' }}
                 >
                   Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleEndSquad}
+                  disabled={isEnding}
+                  style={{
+                    flex: 1,
+                    height: '36px',
+                    borderRadius: 'var(--radius-sm)',
+                    backgroundColor: 'var(--status-alert)',
+                    color: '#ffffff',
+                    fontWeight: 500
+                  }}
+                >
+                  {isEnding ? 'Ending' : 'End'}
                 </button>
               </div>
             </div>

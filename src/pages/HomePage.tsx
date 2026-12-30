@@ -5,20 +5,11 @@ import {
   MapPin,
   Bell,
   ArrowRight,
-  Shield,
-  Radio,
-  ChevronRight,
   QrCode,
   Clipboard,
-  Link2,
   Check,
-  User,
   X,
-  Share2,
-  Sparkles,
-  Compass,
-  Zap,
-  Gauge
+  Share2
 } from 'lucide-react';
 import { useAuth } from '../features/auth/AuthContext';
 import { useSquad } from '../features/squad/SquadContext';
@@ -33,43 +24,18 @@ interface HomePageProps {
   onOpenAccount?: () => void;
 }
 
-const BENEFIT_CARDS = [
-  {
-    icon: Navigation,
-    title: 'Shared Canonical Route',
-    desc: 'The entire convoy follows the exact same designated route chosen by the host to eliminate separation and navigation drift.',
-    stat: '100% Path Sync',
-    accent: 'var(--accent-cyan)'
-  },
-  {
-    icon: Users,
-    title: 'Inter-Member Proximity Radar',
-    desc: 'Real-time relative telemetry showing precisely how far ahead or behind each rider is (e.g. "Rahul is +1.8 km ahead").',
-    stat: 'Sub-Second Sync',
-    accent: 'var(--status-live)'
-  },
-  {
-    icon: Bell,
-    title: 'Separation & Lag Alerts',
-    desc: 'Intelligent, non-spamming alarms trigger when a vehicle gets held at a traffic signal or drifts past the distance threshold.',
-    stat: 'Auto Warning',
-    accent: 'var(--status-warning)'
-  },
-  {
-    icon: MapPin,
-    title: '"Let\'s Meet Here" Regroup',
-    desc: 'Propose meeting points and road-trip pit stops with instantaneous 1-tap squad voting before re-routing together.',
-    stat: 'Live Voting',
-    accent: 'var(--accent-primary)'
-  }
+const FEATURES = [
+  { icon: Navigation, title: 'Shared route', desc: 'One path for the whole group' },
+  { icon: Users, title: 'Live distance', desc: 'Real-time gap between riders' },
+  { icon: Bell, title: 'Gap alerts', desc: 'Notifies when someone falls behind' },
+  { icon: MapPin, title: 'Regroup stops', desc: 'Drop a pin and vote in one tap' }
 ];
 
 export const HomePage: React.FC<HomePageProps> = ({
   onOpenMap,
   onStartNavigating,
   onCreateSquad,
-  onJoinSquad,
-  onOpenAccount
+  onJoinSquad
 }) => {
   const { user, updateProfileName } = useAuth();
   const { squad, members } = useSquad();
@@ -92,7 +58,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     const parsed = parseSquadId(val);
     if (parsed && (val.includes('http') || val.includes('/') || val.includes('join'))) {
       setInputSquadId(parsed);
-      setFeedback({ text: `Recognized Invite URL → ${parsed}` });
+      setFeedback({ text: `Code: ${parsed}` });
     } else {
       setInputSquadId(val.toUpperCase());
     }
@@ -105,14 +71,14 @@ export const HomePage: React.FC<HomePageProps> = ({
         const parsed = parseSquadId(text);
         if (parsed) {
           setInputSquadId(parsed);
-          setFeedback({ text: `Pasted & parsed Squad ID: ${parsed}` });
+          setFeedback({ text: `Code: ${parsed}` });
         } else {
           setInputSquadId(text.trim());
-          setFeedback({ text: 'Could not extract valid squad code from clipboard text.', isError: true });
+          setFeedback({ text: 'Invalid squad code', isError: true });
         }
       }
     } catch {
-      setFeedback({ text: 'Please paste the URL or Squad ID directly into the input.', isError: true });
+      setFeedback({ text: 'Paste code directly', isError: true });
     }
   };
 
@@ -120,7 +86,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     if (e) e.preventDefault();
     const parsed = parseSquadId(inputSquadId);
     if (!parsed) {
-      setFeedback({ text: 'Please enter a valid Squad ID (e.g. SQ-92A4) or invite URL.', isError: true });
+      setFeedback({ text: 'Enter a valid code', isError: true });
       return;
     }
 
@@ -144,8 +110,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const handleCopyActiveInvite = () => {
     if (!squad) return;
-    const url = getInviteUrl(squad.squadId);
-    navigator.clipboard.writeText(url);
+    navigator.clipboard.writeText(getInviteUrl(squad.squadId));
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
@@ -158,59 +123,45 @@ export const HomePage: React.FC<HomePageProps> = ({
         height: '100%',
         overflowY: 'auto',
         backgroundColor: 'var(--bg-canvas)',
-        color: 'var(--text-primary)',
-        display: 'flex',
-        flexDirection: 'column'
+        color: 'var(--text-primary)'
       }}
     >
-      <div style={{ padding: '16px 16px 80px', maxWidth: '1080px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
-        
-        {/* ACTIVE CONVOY RESUME BANNER (if squad active) */}
+      <div
+        style={{
+          padding: '24px 24px 80px',
+          maxWidth: '1120px',
+          margin: '0 auto',
+          width: '100%',
+          boxSizing: 'border-box'
+        }}
+      >
+        {/* Active Squad Banner */}
         {squad && (
           <div
-            className="cockpit-card animate-slide-down"
+            className="surface-card animate-slide-down"
             style={{
-              padding: '14px 20px',
-              marginBottom: '20px',
+              padding: '16px 20px',
+              marginBottom: '24px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               flexWrap: 'wrap',
-              gap: '14px',
-              border: '1px solid rgba(0, 102, 255, 0.4)',
-              background: 'linear-gradient(135deg, rgba(16, 26, 46, 0.95), rgba(10, 15, 29, 0.95))',
-              boxShadow: 'var(--shadow-md), 0 0 20px rgba(0, 102, 255, 0.12)'
+              gap: '16px'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <div
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: 'var(--radius-sm)',
-                  backgroundColor: 'var(--status-live-dim)',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--status-live)',
-                  flexShrink: 0
-                }}
-              >
-                <Radio size={20} className="animate-pulse" />
-              </div>
-              <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+              <span className="status-beacon-live" />
+              <div style={{ minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span className="badge badge-green">LIVE CONVOY ACTIVE</span>
-                  <span className="font-mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
-                    ID: {squad.squadId}
+                  <span style={{ fontSize: '15px', fontWeight: 500, color: 'var(--text-primary)' }}>
+                    {squad.name || squad.destination}
+                  </span>
+                  <span className="font-mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    {squad.squadId}
                   </span>
                 </div>
-                <h3 style={{ margin: '3px 0 1px', fontSize: '17px', fontWeight: 800, color: '#FFFFFF' }}>
-                  {squad.name || `Trip to ${squad.destination}`}
-                </h3>
-                <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                  Traveling to <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{squad.destination}</span> with {members.length} {members.length === 1 ? 'rider' : 'riders'}
+                <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                  {squad.destination} · {members.length} {members.length === 1 ? 'rider' : 'riders'}
                 </div>
               </div>
             </div>
@@ -220,471 +171,184 @@ export const HomePage: React.FC<HomePageProps> = ({
                 type="button"
                 className="btn-secondary"
                 onClick={handleCopyActiveInvite}
-                style={{ fontSize: '12.5px', padding: '8px 12px' }}
-                title="Copy squad invite link"
+                style={{ height: '36px', fontSize: '13px', padding: '0 12px' }}
               >
-                {copiedLink ? <Check size={15} color="var(--status-live)" /> : <Share2 size={15} />}
-                <span>{copiedLink ? 'Link Copied' : 'Share Code'}</span>
+                {copiedLink ? <Check size={15} strokeWidth={1.5} color="var(--status-live)" /> : <Share2 size={15} strokeWidth={1.5} />}
+                <span>{copiedLink ? 'Copied' : 'Copy link'}</span>
               </button>
-
               <button
                 type="button"
                 className="btn-primary"
                 onClick={onOpenMap || onStartNavigating}
-                style={{ fontSize: '12.5px', padding: '8px 16px' }}
+                style={{ height: '36px', fontSize: '13px', padding: '0 14px' }}
               >
-                <Navigation size={14} />
-                <span>Resume Journey</span>
+                <span>Resume</span>
+                <ArrowRight size={15} strokeWidth={1.5} />
               </button>
             </div>
           </div>
         )}
 
-        {/* HERO SECTION */}
-        <section style={{ textAlign: 'center', padding: '12px 6px 20px' }}>
-          {/* Eyebrow badge */}
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '5px 14px',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: 'rgba(0, 102, 255, 0.1)',
-              border: '1px solid rgba(0, 102, 255, 0.3)',
-              color: 'var(--accent-cyan)',
-              fontSize: '11px',
-              fontWeight: 800,
-              marginBottom: '16px',
-              letterSpacing: '0.6px'
-            }}
-          >
-            <span className="status-beacon-live" />
-            <span>REAL-TIME COCKPIT GROUP NAVIGATION</span>
-          </div>
-
-          <h1
-            style={{
-              fontSize: 'clamp(32px, 5.5vw, 52px)',
-              fontWeight: 800,
-              lineHeight: 1.12,
-              letterSpacing: '-1.2px',
-              margin: '0 auto 12px',
-              maxWidth: '820px',
-              color: '#FFFFFF'
-            }}
-          >
-            Every Rider. <br />
-            <span style={{
-              background: 'linear-gradient(135deg, #00D2FF 0%, #0066FF 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              display: 'inline-block'
-            }}>
-              One Journey.
-            </span>
-          </h1>
-
-          <p
-            style={{
-              fontSize: 'clamp(14px, 1.8vw, 16px)',
-              color: 'var(--text-secondary)',
-              maxWidth: '640px',
-              margin: '0 auto 24px',
-              lineHeight: 1.55
-            }}
-          >
-            Coordinate motorcycle tours, sports car rallies, and convoy road trips on a shared canonical path with real-time inter-rider proximity telemetry, automatic separation alerts, and one-tap regroup stops.
-          </p>
-
-          {/* Primary Action Deck (Host vs Join) */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
-              gap: '16px',
-              maxWidth: '920px',
-              margin: '0 auto 28px',
-              textAlign: 'left'
-            }}
-          >
-            {/* Action 1: Start a Squad */}
-            <div
-              className="cockpit-card"
+        {/* Asymmetric Hero Split */}
+        <section
+          className="animate-fade-in"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))',
+            gap: '48px',
+            alignItems: 'center',
+            padding: '32px 0 48px'
+          }}
+        >
+          {/* Left: Headline & Actions */}
+          <div style={{ maxWidth: '460px' }}>
+            <h1
               style={{
-                padding: '24px 22px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                border: '1px solid rgba(0, 102, 255, 0.3)',
-                position: 'relative',
-                overflow: 'hidden'
+                fontSize: 'clamp(36px, 5vw, 56px)',
+                fontWeight: 500,
+                lineHeight: 1.06,
+                letterSpacing: '-0.03em',
+                color: 'var(--text-primary)',
+                margin: 0
               }}
             >
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  right: 0,
-                  width: '120px',
-                  height: '120px',
-                  background: 'radial-gradient(circle, rgba(0, 102, 255, 0.15) 0%, transparent 70%)',
-                  pointerEvents: 'none'
-                }}
-              />
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: 'linear-gradient(135deg, rgba(0, 102, 255, 0.2), rgba(0, 210, 255, 0.1))',
-                      border: '1px solid rgba(0, 102, 255, 0.35)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'var(--accent-cyan)'
-                    }}
-                  >
-                    <Users size={22} />
-                  </div>
-                  <span className="badge badge-blue">HOST CONVOY</span>
-                </div>
-                
-                <h3 style={{ fontSize: '19px', fontWeight: 800, margin: '0 0 6px', color: '#FFFFFF', letterSpacing: '-0.01em' }}>
-                  Start a Squad
-                </h3>
-                <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
-                  Designate a destination, preview vehicle-tailored routes, configure convoy separation limits, and generate an instant invite code.
-                </p>
-              </div>
+              One route.
+              <br />
+              <span style={{ color: 'var(--text-secondary)' }}>Every rider.</span>
+            </h1>
 
-              <div style={{ marginTop: '22px' }}>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={onCreateSquad}
-                  style={{
-                    width: '100%',
-                    fontSize: '14px',
-                    height: '46px',
-                    padding: '0 18px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px'
-                  }}
-                >
-                  <span>Launch New Squad</span>
-                  <ArrowRight size={16} />
-                </button>
-              </div>
-            </div>
-
-            {/* Action 2: Join a Squad */}
-            <div
-              className="cockpit-card"
+            <p
               style={{
-                padding: '24px 22px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                border: '1px solid var(--border-medium)',
-                position: 'relative'
+                fontSize: '16px',
+                lineHeight: 1.5,
+                color: 'var(--text-secondary)',
+                margin: '16px 0 28px',
+                maxWidth: '340px'
               }}
             >
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: 'rgba(0, 210, 255, 0.12)',
-                      border: '1px solid rgba(0, 210, 255, 0.3)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'var(--accent-cyan)'
-                    }}
-                  >
-                    <Link2 size={22} />
-                  </div>
-                  <span className="badge badge-cyan">JOIN TRIP</span>
-                </div>
+              Group navigation with live gaps and regroup pins.
+            </p>
 
-                <h3 style={{ fontSize: '19px', fontWeight: 800, margin: '0 0 6px', color: '#FFFFFF', letterSpacing: '-0.01em' }}>
-                  Join an Existing Squad
-                </h3>
-                <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
-                  Have an invite link or squad code from your road captain? Connect your GPS into the group channel with one tap.
-                </p>
-              </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={onCreateSquad}
+                style={{ height: '44px', padding: '0 20px', fontSize: '14px' }}
+              >
+                <span>Start squad</span>
+                <ArrowRight size={16} strokeWidth={1.5} />
+              </button>
 
-              <div style={{ marginTop: '22px', display: 'flex', gap: '8px' }}>
-                <button
-                  type="button"
-                  className="btn-cyan"
-                  onClick={() => setShowJoinModal(true)}
-                  style={{
-                    flex: 1,
-                    fontSize: '14px',
-                    height: '46px',
-                    padding: '0 16px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px'
-                  }}
-                >
-                  <span>Enter Squad Code</span>
-                  <ChevronRight size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setShowScanner(true)}
-                  style={{
-                    height: '46px',
-                    width: '46px',
-                    padding: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0
-                  }}
-                  title="Scan Squad QR Code"
-                  aria-label="Scan Squad QR Code"
-                >
-                  <QrCode size={19} color="var(--accent-cyan)" />
-                </button>
-              </div>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setShowJoinModal(true)}
+                style={{ height: '44px', padding: '0 20px', fontSize: '14px' }}
+              >
+                <span>Join squad</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn-icon"
+                onClick={() => setShowScanner(true)}
+                style={{ width: '44px', height: '44px' }}
+                title="Scan QR"
+                aria-label="Scan QR"
+              >
+                <QrCode size={18} strokeWidth={1.5} />
+              </button>
             </div>
           </div>
 
-          {/* Quick Cockpit Telemetry Bar */}
-          <div
-            style={{
-              maxWidth: '860px',
-              margin: '0 auto 16px',
-              padding: '12px 18px',
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'rgba(15, 23, 42, 0.65)',
-              border: '1px solid var(--border-subtle)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-around',
-              flexWrap: 'wrap',
-              gap: '12px'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Gauge size={18} color="var(--accent-cyan)" />
-              <div style={{ textAlign: 'left' }}>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700 }}>SPEED & TELEMETRY</div>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Live GPS Telemetry</div>
-              </div>
-            </div>
-
-            <div style={{ width: '1px', height: '24px', backgroundColor: 'var(--border-subtle)' }} className="hide-mobile" />
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Compass size={18} color="var(--status-live)" />
-              <div style={{ textAlign: 'left' }}>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700 }}>CANONICAL PATH</div>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Shared Turn-by-Turn</div>
-              </div>
-            </div>
-
-            <div style={{ width: '1px', height: '24px', backgroundColor: 'var(--border-subtle)' }} className="hide-mobile" />
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Shield size={18} color="var(--status-warning)" />
-              <div style={{ textAlign: 'left' }}>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700 }}>SAFETY GUARD</div>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Separation Alarms</div>
-              </div>
-            </div>
-          </div>
+          {/* Right: Reserved for future user travel stats */}
+          <div style={{ minHeight: '280px' }} aria-hidden="true" />
         </section>
 
-        {/* CORE CAPABILITIES SECTION */}
-        <section style={{ marginTop: '16px' }}>
-          <div style={{ textAlign: 'center', marginBottom: '22px' }}>
-            <span
-              style={{
-                fontSize: '11px',
-                fontWeight: 800,
-                color: 'var(--accent-cyan)',
-                textTransform: 'uppercase',
-                letterSpacing: '1px'
-              }}
-            >
-              BUILT FOR ROAD TRIPS & MOTORCYCLE CONVOYS
-            </span>
-            <h2 style={{ fontSize: '28px', fontWeight: 800, margin: '8px 0 0', color: '#FFFFFF' }}>
-              Engineered for Convoy Coordination
-            </h2>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-              gap: '18px'
-            }}
-          >
-            {BENEFIT_CARDS.map((card, idx) => {
-              const Icon = card.icon;
-              return (
-                <div
-                  key={idx}
-                  className="surface-card"
-                  style={{
-                    padding: '24px 20px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border-subtle)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                      <div
-                        style={{
-                          width: '40px',
-                          height: '40px',
-                          borderRadius: 'var(--radius-sm)',
-                          backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                          border: '1px solid var(--border-subtle)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: card.accent
-                        }}
-                      >
-                        <Icon size={20} />
-                      </div>
-                      <span
-                        className="font-mono"
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          color: card.accent,
-                          backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                          padding: '3px 8px',
-                          borderRadius: '4px'
-                        }}
-                      >
-                        {card.stat}
-                      </span>
-                    </div>
-
-                    <h3 style={{ fontSize: '17px', fontWeight: 700, margin: '0 0 8px', color: 'var(--text-primary)' }}>
-                      {card.title}
-                    </h3>
-                    <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55, margin: 0 }}>
-                      {card.desc}
-                    </p>
-                  </div>
+        {/* Minimal Feature Strip */}
+        <section
+          style={{
+            borderTop: '1px solid var(--border-subtle)',
+            paddingTop: '32px',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: '24px'
+          }}
+        >
+          {FEATURES.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.title} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <Icon size={16} strokeWidth={1.5} color="var(--text-muted)" />
+                <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-primary)' }}>
+                  {item.title}
                 </div>
-              );
-            })}
-          </div>
+                <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                  {item.desc}
+                </div>
+              </div>
+            );
+          })}
         </section>
       </div>
 
-      {/* JOIN SQUAD MODAL */}
+      {/* Join Modal */}
       {showJoinModal && (
-        <div
-          className="modal-overlay"
-          onClick={() => setShowJoinModal(false)}
-        >
+        <div className="modal-overlay" onClick={() => setShowJoinModal(false)}>
           <div
-            className="cockpit-card animate-modal-in"
+            className="surface-card animate-modal-in"
             style={{
               width: '100%',
-              maxWidth: '440px',
-              padding: '28px 24px',
+              maxWidth: '380px',
+              padding: '24px',
               position: 'relative',
               backgroundColor: 'var(--bg-surface)',
               border: '1px solid var(--border-medium)',
-              boxShadow: 'var(--shadow-xl)'
+              boxShadow: 'var(--shadow-lg)'
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              type="button"
-              onClick={() => setShowJoinModal(false)}
-              className="btn-icon"
-              style={{ position: 'absolute', top: '16px', right: '16px', width: '32px', height: '32px' }}
-              title="Close modal"
-            >
-              <X size={16} />
-            </button>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
-              <div
-                style={{
-                  width: '38px',
-                  height: '38px',
-                  borderRadius: 'var(--radius-sm)',
-                  backgroundColor: 'var(--status-live-dim)',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--status-live)'
-                }}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+              <h2 style={{ fontSize: '18px', fontWeight: 500, color: 'var(--text-primary)', margin: 0 }}>
+                Join squad
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowJoinModal(false)}
+                className="btn-ghost"
+                style={{ width: '32px', height: '32px', padding: 0 }}
+                aria-label="Close"
               >
-                <Link2 size={20} />
-              </div>
-              <div>
-                <h2 style={{ fontSize: '19px', fontWeight: 800, margin: 0, color: '#FFFFFF' }}>Join a Squad</h2>
-                <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Connect to an active travel convoy</span>
-              </div>
+                <X size={16} strokeWidth={1.5} />
+              </button>
             </div>
-
-            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 20px', lineHeight: 1.45 }}>
-              Enter the 6-character Squad Code or paste the invite link shared by your road leader.
-            </p>
 
             <form onSubmit={handleJoinSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
                 <label
                   htmlFor="join-callsign-input"
-                  style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', marginBottom: '6px', letterSpacing: '0.4px' }}
+                  style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}
                 >
-                  YOUR PILOT CALLSIGN
+                  Name
                 </label>
-                <div style={{ position: 'relative' }}>
-                  <User
-                    size={16}
-                    color="var(--text-muted)"
-                    style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
-                  />
-                  <input
-                    id="join-callsign-input"
-                    type="text"
-                    className="input-base"
-                    style={{ paddingLeft: '38px' }}
-                    value={joinUserName}
-                    onChange={(e) => setJoinUserName(e.target.value)}
-                    placeholder="Enter your convoy callsign"
-                    required
-                  />
-                </div>
+                <input
+                  id="join-callsign-input"
+                  type="text"
+                  className="input-base"
+                  value={joinUserName}
+                  onChange={(e) => setJoinUserName(e.target.value)}
+                  placeholder="Your name"
+                  required
+                />
               </div>
 
               <div>
                 <label
                   htmlFor="join-squad-code-input"
-                  style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', marginBottom: '6px', letterSpacing: '0.4px' }}
+                  style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}
                 >
-                  SQUAD CODE OR INVITE URL
+                  Code or link
                 </label>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <input
@@ -693,7 +357,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     className="input-base font-mono"
                     value={inputSquadId}
                     onChange={(e) => handleInputChange(e.target.value)}
-                    placeholder="e.g. SQ-92A4"
+                    placeholder="SQ-92A4"
                     autoFocus
                     required
                   />
@@ -701,19 +365,21 @@ export const HomePage: React.FC<HomePageProps> = ({
                     type="button"
                     onClick={handlePasteClipboard}
                     className="btn-secondary"
-                    style={{ padding: '0 12px', flexShrink: 0 }}
-                    title="Paste from clipboard"
+                    style={{ width: '40px', padding: 0, flexShrink: 0 }}
+                    title="Paste"
+                    aria-label="Paste"
                   >
-                    <Clipboard size={16} />
+                    <Clipboard size={16} strokeWidth={1.5} />
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowScanner(true)}
                     className="btn-secondary"
-                    style={{ padding: '0 12px', flexShrink: 0 }}
-                    title="Scan QR Code"
+                    style={{ width: '40px', padding: 0, flexShrink: 0 }}
+                    title="Scan QR"
+                    aria-label="Scan QR"
                   >
-                    <QrCode size={16} color="var(--accent-cyan)" />
+                    <QrCode size={16} strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
@@ -721,32 +387,23 @@ export const HomePage: React.FC<HomePageProps> = ({
               {feedback && (
                 <div
                   style={{
-                    padding: '9px 12px',
-                    borderRadius: 'var(--radius-xs)',
-                    backgroundColor: feedback.isError ? 'var(--status-alert-dim)' : 'var(--status-connected-dim)',
-                    color: feedback.isError ? 'var(--status-alert)' : 'var(--accent-cyan)',
-                    border: `1px solid ${feedback.isError ? 'rgba(239, 68, 68, 0.3)' : 'rgba(0, 210, 255, 0.3)'}`,
-                    fontSize: '12px'
+                    fontSize: '12px',
+                    color: feedback.isError ? 'var(--status-alert)' : 'var(--status-live)'
                   }}
                 >
                   {feedback.text}
                 </div>
               )}
 
-              <button
-                type="submit"
-                className="btn-primary"
-                style={{ width: '100%', padding: '12px', fontSize: '14px', marginTop: '6px' }}
-              >
-                <span>Connect & Enter Convoy</span>
-                <ArrowRight size={16} />
+              <button type="submit" className="btn-primary" style={{ width: '100%', height: '40px', marginTop: '4px' }}>
+                <span>Join</span>
+                <ArrowRight size={16} strokeWidth={1.5} />
               </button>
             </form>
           </div>
         </div>
       )}
 
-      {/* QR SCANNER MODAL */}
       <QRScannerModal
         isOpen={showScanner}
         onClose={() => setShowScanner(false)}

@@ -1,94 +1,38 @@
-/* SquadMaps Automotive Cockpit Animations & Micro-Interactions */
-
-@keyframes pulseGlowCyan {
-  0% {
-    box-shadow: 0 0 0 0 rgba(0, 210, 255, 0.6);
-  }
-  70% {
-    box-shadow: 0 0 0 16px rgba(0, 210, 255, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(0, 210, 255, 0);
-  }
-}
-
-@keyframes pulseGlowBlue {
-  0% {
-    box-shadow: 0 0 0 0 rgba(0, 102, 255, 0.7);
-  }
-  70% {
-    box-shadow: 0 0 0 18px rgba(0, 102, 255, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(0, 102, 255, 0);
-  }
-}
-
-@keyframes pulseLiveGreen {
-  0% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-  }
-  70% {
-    box-shadow: 0 0 0 14px rgba(16, 185, 129, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-  }
-}
-
-@keyframes pulseAmber {
-  0% {
-    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
-  }
-  70% {
-    box-shadow: 0 0 0 16px rgba(245, 158, 11, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
-  }
-}
-
-@keyframes pulseRedAlert {
-  0% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8);
-  }
-  70% {
-    box-shadow: 0 0 0 18px rgba(239, 68, 68, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
-  }
-}
-
-@keyframes beaconPing {
-  0% {
-    transform: scale(0.95);
-    opacity: 0.9;
-  }
-  50% {
-    transform: scale(1.4);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(0.95);
-    opacity: 0;
-  }
-}
+/* SquadMaps Motion System — Restrained & Purposeful */
 
 @keyframes radarSweep {
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
 }
 
-@keyframes slideDownHUD {
-  from {
-    transform: translateY(-24px);
+@keyframes beaconPing {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+
+  70% {
+    transform: scale(1.8);
     opacity: 0;
   }
+
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+@keyframes slideDownHUD {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+
   to {
     transform: translateY(0);
     opacity: 1;
@@ -97,9 +41,10 @@
 
 @keyframes slideUpCockpit {
   from {
-    transform: translateY(28px);
+    transform: translateY(12px);
     opacity: 0;
   }
+
   to {
     transform: translateY(0);
     opacity: 1;
@@ -109,81 +54,51 @@
 @keyframes modalFadeIn {
   from {
     opacity: 0;
-    transform: scale(0.97) translateY(8px);
+    transform: translateY(6px);
   }
+
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-@keyframes bounceTurnManeuver {
-  0%, 100% {
     transform: translateY(0);
   }
-  50% {
-    transform: translateY(-3px);
-  }
-}
-
-/* Reusable Animation Classes */
-.pulse-radar-cyan {
-  animation: pulseGlowCyan 2.2s infinite cubic-bezier(0.4, 0, 0.6, 1);
-}
-
-.pulse-radar-blue {
-  animation: pulseGlowBlue 2.2s infinite cubic-bezier(0.4, 0, 0.6, 1);
-}
-
-.pulse-radar-green {
-  animation: pulseLiveGreen 2.2s infinite cubic-bezier(0.4, 0, 0.6, 1);
-}
-
-.pulse-radar-amber {
-  animation: pulseAmber 2s infinite cubic-bezier(0.4, 0, 0.6, 1);
-}
-
-.pulse-radar-red {
-  animation: pulseRedAlert 1.6s infinite cubic-bezier(0.4, 0, 0.6, 1);
 }
 
 .animate-slide-down {
-  animation: slideDownHUD 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideDownHUD 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-slide-up {
-  animation: slideUpCockpit 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideUpCockpit 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-modal-in {
-  animation: modalFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: modalFadeIn 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-fade-in {
-  animation: modalFadeIn 0.2s ease-out forwards;
+  animation: modalFadeIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.animate-bounce-turn {
-  animation: bounceTurnManeuver 1.4s infinite ease-in-out;
+.animate-spin {
+  animation: radarSweep 0.8s linear infinite;
 }
 
+/* Signature Live Dot — used only for active convoy state */
 .status-beacon-live {
   position: relative;
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background-color: var(--status-live);
+  flex-shrink: 0;
 }
 
 .status-beacon-live::after {
   content: '';
   position: absolute;
-  top: -2px;
-  left: -2px;
-  right: -2px;
-  bottom: -2px;
+  inset: 0;
   border-radius: 50%;
   background-color: var(--status-live);
-  animation: beaconPing 2s infinite ease-out;
+  animation: beaconPing 2.4s infinite cubic-bezier(0.22, 1, 0.36, 1);
 }

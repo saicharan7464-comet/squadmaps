@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Place, PlaceCategory } from '../../types/places';
 import { LatLng } from '../../types/navigation';
 import { nominatimPlacesProvider } from '../../services/places/nominatimPlacesProvider';
-import { Search, X, MapPin, Star, Navigation, Coffee, Fuel, Zap, Hotel, Utensils, Building } from 'lucide-react';
+import { Search, X, MapPin, Star, Coffee, Fuel, Zap, Hotel, Utensils, Building } from 'lucide-react';
 
 interface PlaceSearchBoxProps {
   userLocation: LatLng | null;
@@ -16,17 +16,17 @@ interface PlaceSearchBoxProps {
 const CATEGORIES: { id: PlaceCategory; label: string; icon: any }[] = [
   { id: 'restaurant', label: 'Food', icon: Utensils },
   { id: 'petrol', label: 'Fuel', icon: Fuel },
-  { id: 'ev_charging', label: 'EV Charger', icon: Zap },
-  { id: 'cafe', label: 'Cafes', icon: Coffee },
-  { id: 'hotel', label: 'Hotels', icon: Hotel },
-  { id: 'hospital', label: 'Hospitals', icon: Building }
+  { id: 'ev_charging', label: 'EV', icon: Zap },
+  { id: 'cafe', label: 'Cafe', icon: Coffee },
+  { id: 'hotel', label: 'Hotel', icon: Hotel },
+  { id: 'hospital', label: 'Hospital', icon: Building }
 ];
 
 export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
   userLocation,
   onSelectPlace,
   onSuggestToSquad,
-  placeholder = 'Search destination, city, or landmark...',
+  placeholder = 'Search',
   isSquadActive = false,
   showCategories = true
 }) => {
@@ -39,7 +39,6 @@ export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
   const searchTimeoutRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -50,7 +49,6 @@ export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Perform search
   const performSearch = async (searchTerm: string, cat: PlaceCategory | null) => {
     if (!searchTerm && !cat) {
       setResults([]);
@@ -100,23 +98,25 @@ export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
 
   return (
     <div ref={containerRef} style={{ position: 'relative', width: '100%', minWidth: 0, zIndex: 'var(--z-controls)' }}>
-      {/* Search Input Bar */}
+      {/* Input */}
       <div
-        className="cockpit-card"
+        className="surface-card"
         style={{
+          height: '40px',
           display: 'flex',
           alignItems: 'center',
-          padding: '8px 14px',
-          gap: '10px',
-          backgroundColor: 'var(--bg-surface)',
+          padding: '0 12px',
+          gap: '8px',
+          backgroundColor: 'var(--bg-primary)',
           border: '1px solid var(--border-medium)',
+          borderRadius: 'var(--radius-sm)',
           width: '100%',
           minWidth: 0,
           boxSizing: 'border-box',
           boxShadow: 'var(--shadow-md)'
         }}
       >
-        <Search size={18} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />
+        <Search size={16} strokeWidth={1.5} color="var(--text-muted)" style={{ flexShrink: 0 }} />
         <input
           type="text"
           value={query}
@@ -132,21 +132,22 @@ export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
             background: 'transparent',
             border: 'none',
             outline: 'none',
-            color: '#FFFFFF',
+            color: 'var(--text-primary)',
             fontSize: '14px',
-            fontFamily: 'inherit'
+            fontFamily: 'inherit',
+            userSelect: 'text'
           }}
         />
 
         {isLoading && (
           <div
+            className="animate-spin"
             style={{
-              width: '16px',
-              height: '16px',
+              width: '14px',
+              height: '14px',
               borderRadius: '50%',
-              border: '2px solid var(--accent-cyan)',
-              borderTopColor: 'transparent',
-              animation: 'radarSweep 0.8s linear infinite',
+              border: '2px solid var(--border-medium)',
+              borderTopColor: 'var(--text-primary)',
               flexShrink: 0
             }}
           />
@@ -154,27 +155,28 @@ export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
 
         {query && (
           <button
+            type="button"
             onClick={handleClear}
-            className="btn-icon"
-            style={{ width: '24px', height: '24px', color: 'var(--text-muted)', flexShrink: 0 }}
-            aria-label="Clear search"
+            className="btn-ghost"
+            style={{ width: '24px', height: '24px', padding: 0, flexShrink: 0 }}
+            aria-label="Clear"
           >
-            <X size={16} />
+            <X size={14} strokeWidth={1.5} />
           </button>
         )}
       </div>
 
-      {/* Category Pills */}
+      {/* Category Filters */}
       {showCategories && (
         <div
           style={{
             display: 'flex',
-            gap: '8px',
+            gap: '6px',
             overflowX: 'auto',
             maxWidth: '100%',
             width: '100%',
             minWidth: 0,
-            padding: '8px 0',
+            padding: '8px 0 0',
             scrollbarWidth: 'none',
             WebkitOverflowScrolling: 'touch'
           }}
@@ -185,26 +187,24 @@ export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
             return (
               <button
                 key={cat.id}
+                type="button"
                 onClick={() => handleCategoryClick(cat.id)}
                 style={{
+                  height: '28px',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
-                  padding: '6px 12px',
-                  borderRadius: '999px',
+                  padding: '0 10px',
+                  borderRadius: 'var(--radius-xs)',
                   fontSize: '12px',
-                  fontWeight: 700,
+                  fontWeight: 500,
                   whiteSpace: 'nowrap',
-                  background: isSelected
-                    ? 'linear-gradient(135deg, #0066FF 0%, #0052CC 100%)'
-                    : 'var(--bg-surface)',
-                  color: isSelected ? '#FFFFFF' : 'var(--text-secondary)',
-                  border: `1px solid ${isSelected ? 'var(--accent-primary)' : 'var(--border-subtle)'}`,
-                  boxShadow: isSelected ? '0 0 12px rgba(0, 102, 255, 0.35)' : 'var(--shadow-sm)',
-                  transition: 'all 0.15s ease'
+                  backgroundColor: isSelected ? 'var(--text-primary)' : 'var(--bg-primary)',
+                  color: isSelected ? 'var(--text-inverse)' : 'var(--text-secondary)',
+                  border: `1px solid ${isSelected ? 'var(--text-primary)' : 'var(--border-subtle)'}`
                 }}
               >
-                <Icon size={13} color={isSelected ? 'var(--accent-cyan)' : 'currentColor'} />
+                <Icon size={13} strokeWidth={1.5} />
                 <span>{cat.label}</span>
               </button>
             );
@@ -212,20 +212,20 @@ export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
         </div>
       )}
 
-      {/* Dropdown Results */}
+      {/* Results */}
       {isOpen && results.length > 0 && (
         <div
-          className="cockpit-card animate-modal-in"
+          className="surface-card animate-modal-in"
           style={{
             position: 'absolute',
             top: 'calc(100% + 6px)',
             left: 0,
             right: 0,
-            maxHeight: '340px',
+            maxHeight: '320px',
             overflowY: 'auto',
-            padding: '8px',
-            boxShadow: 'var(--shadow-xl)',
-            backgroundColor: 'var(--bg-surface)',
+            padding: '4px',
+            boxShadow: 'var(--shadow-lg)',
+            backgroundColor: 'var(--bg-primary)',
             border: '1px solid var(--border-medium)',
             zIndex: 100
           }}
@@ -237,12 +237,10 @@ export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '10px 12px',
-                borderRadius: 'var(--radius-sm)',
+                padding: '8px 10px',
+                borderRadius: 'var(--radius-xs)',
                 cursor: 'pointer',
-                transition: 'background 0.15s',
-                marginBottom: '4px',
-                border: '1px solid transparent'
+                gap: '8px'
               }}
               className="cockpit-card-interactive"
               onClick={() => {
@@ -251,12 +249,12 @@ export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                <MapPin size={18} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />
+                <MapPin size={15} strokeWidth={1.5} color="var(--text-muted)" style={{ flexShrink: 0 }} />
                 <div style={{ minWidth: 0 }}>
                   <div
                     style={{
-                      fontWeight: 700,
-                      fontSize: '14px',
+                      fontWeight: 500,
+                      fontSize: '13px',
                       color: 'var(--text-primary)',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -268,7 +266,7 @@ export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
                   <div
                     style={{
                       fontSize: '12px',
-                      color: 'var(--text-secondary)',
+                      color: 'var(--text-muted)',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap'
@@ -282,16 +280,16 @@ export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                 {place.rating && (
                   <span
+                    className="font-mono"
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '3px',
                       fontSize: '11px',
-                      fontWeight: 700,
-                      color: 'var(--accent-amber)'
+                      color: 'var(--text-secondary)'
                     }}
                   >
-                    <Star size={12} fill="var(--accent-amber)" />
+                    <Star size={11} strokeWidth={1.5} />
                     {place.rating}
                   </span>
                 )}
@@ -304,15 +302,8 @@ export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
                       onSuggestToSquad(place);
                       setIsOpen(false);
                     }}
-                    style={{
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      padding: '4px 8px',
-                      borderRadius: '6px',
-                      backgroundColor: 'var(--accent-purple-dim)',
-                      color: 'var(--accent-purple)',
-                      border: '1px solid rgba(139, 92, 246, 0.4)'
-                    }}
+                    className="btn-secondary"
+                    style={{ height: '26px', fontSize: '11px', padding: '0 8px' }}
                   >
                     Suggest
                   </button>
@@ -323,25 +314,25 @@ export const PlaceSearchBox: React.FC<PlaceSearchBoxProps> = ({
         </div>
       )}
 
-      {/* Empty Search Feedback */}
+      {/* Empty State */}
       {isOpen && !isLoading && results.length === 0 && query.trim().length > 2 && (
         <div
           className="surface-card animate-fade-in"
           style={{
             position: 'absolute',
-            top: 'calc(100% + 4px)',
+            top: 'calc(100% + 6px)',
             left: 0,
             right: 0,
-            padding: '14px 16px',
+            padding: '12px',
             textAlign: 'center',
             color: 'var(--text-muted)',
             fontSize: '13px',
-            boxShadow: 'var(--shadow-md)',
-            backgroundColor: 'var(--bg-surface)',
-            border: '1px solid var(--border-medium)'
+            backgroundColor: 'var(--bg-primary)',
+            border: '1px solid var(--border-medium)',
+            boxShadow: 'var(--shadow-md)'
           }}
         >
-          No destinations found matching "{query}".
+          No results
         </div>
       )}
     </div>

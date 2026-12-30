@@ -5,19 +5,7 @@ import { squadDataService } from '../services/squad/squadDataService';
 import { formatDistance, formatDuration } from '../utils/format';
 import { useAuth } from '../features/auth/AuthContext';
 import { useSquad } from '../features/squad/SquadContext';
-import {
-  Car,
-  Bike,
-  Footprints,
-  Bus,
-  Flag,
-  Navigation,
-  ShieldCheck,
-  AlertCircle,
-  Users,
-  Compass,
-  ArrowRight
-} from 'lucide-react';
+import { Flag, ShieldCheck, AlertCircle } from 'lucide-react';
 
 interface JoinSquadPageProps {
   squadId: string;
@@ -29,8 +17,7 @@ interface JoinSquadPageProps {
 export const JoinSquadPage: React.FC<JoinSquadPageProps> = ({
   squadId,
   onJoinSuccess,
-  onCancel,
-  onRequestLocation
+  onCancel
 }) => {
   const { user, loginAsGuest, updateProfileName } = useAuth();
   const { joinSquad } = useSquad();
@@ -49,16 +36,16 @@ export const JoinSquadPage: React.FC<JoinSquadPageProps> = ({
       try {
         const found = await squadDataService.getSquad(squadId);
         if (!found) {
-          setError(`Squad #${squadId} was not found or has expired.`);
+          setError(`Squad ${squadId} not found`);
         } else if (found.status === 'ended') {
-          setError(`This squad session has already ended.`);
+          setError('Session ended');
         } else {
           setSquad(found);
           const members = await squadDataService.getMembers(squadId);
           setMemberCount(members.length || 1);
         }
-      } catch (err) {
-        setError('Failed to load squad details.');
+      } catch {
+        setError('Could not load squad');
       } finally {
         setIsLoading(false);
       }
@@ -69,7 +56,7 @@ export const JoinSquadPage: React.FC<JoinSquadPageProps> = ({
 
   const handleJoinClick = () => {
     if (!memberName.trim()) {
-      setNameError('Please enter your name or callsign to join the squad.');
+      setNameError('Enter your name');
       return;
     }
     setNameError(null);
@@ -78,7 +65,7 @@ export const JoinSquadPage: React.FC<JoinSquadPageProps> = ({
 
   const handleConfirmJoinWithLocation = async () => {
     if (!memberName.trim()) {
-      setNameError('Please enter your name to join the squad.');
+      setNameError('Enter your name');
       return;
     }
     const finalName = memberName.trim();
@@ -105,44 +92,28 @@ export const JoinSquadPage: React.FC<JoinSquadPageProps> = ({
         if (joined) {
           onJoinSuccess(squad);
         } else {
-          setError('Failed to join squad session. Please try again.');
+          setError('Could not join');
         }
       }
     } catch (err) {
       console.warn('Location permission or join error:', err);
       if (squad) {
         try {
-          const fallbackName = memberName.trim() || user?.name || 'Squad Member';
+          const fallbackName = memberName.trim() || user?.name || 'Member';
           if (!user) await loginAsGuest(fallbackName);
           else updateProfileName(fallbackName);
           const joined = await joinSquad(squad.squadId, undefined, fallbackName);
           if (joined) {
             onJoinSuccess(squad);
           } else {
-            setError('Failed to join squad session.');
+            setError('Could not join');
           }
-        } catch (e) {
-          console.warn('Fallback join error:', e);
-          setError('Failed to join squad session.');
+        } catch {
+          setError('Could not join');
         }
       }
     } finally {
       setIsJoining(false);
-    }
-  };
-
-  const renderVehicleIcon = (mode: string) => {
-    switch (mode) {
-      case 'motorcycle':
-        return <Bike size={18} color="var(--accent-cyan)" />;
-      case 'bicycle':
-        return <Bike size={18} color="var(--accent-cyan)" />;
-      case 'walking':
-        return <Footprints size={18} color="var(--accent-cyan)" />;
-      case 'transit':
-        return <Bus size={18} color="var(--accent-cyan)" />;
-      default:
-        return <Car size={18} color="var(--accent-cyan)" />;
     }
   };
 
@@ -156,23 +127,21 @@ export const JoinSquadPage: React.FC<JoinSquadPageProps> = ({
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '16px',
+          gap: '12px',
           backgroundColor: 'var(--bg-canvas)'
         }}
       >
         <div
+          className="animate-spin"
           style={{
-            width: '44px',
-            height: '44px',
+            width: '28px',
+            height: '28px',
             borderRadius: '50%',
-            border: '3px solid rgba(0, 102, 255, 0.2)',
-            borderTopColor: 'var(--accent-primary)',
-            animation: 'radarSweep 0.8s linear infinite'
+            border: '2px solid var(--border-medium)',
+            borderTopColor: 'var(--text-primary)'
           }}
         />
-        <span style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 600 }}>
-          Locating Convoy Channel...
-        </span>
+        <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Loading</span>
       </div>
     );
   }
@@ -191,39 +160,23 @@ export const JoinSquadPage: React.FC<JoinSquadPageProps> = ({
         }}
       >
         <div
-          className="cockpit-card"
+          className="surface-card"
           style={{
-            maxWidth: '440px',
+            maxWidth: '380px',
             width: '100%',
-            padding: '36px 28px',
-            textAlign: 'center',
-            backgroundColor: 'var(--bg-surface)'
+            padding: '28px 24px',
+            textAlign: 'center'
           }}
         >
-          <div
-            style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: '50%',
-              backgroundColor: 'var(--status-alert-dim)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 18px',
-              color: 'var(--status-alert)'
-            }}
-          >
-            <AlertCircle size={28} />
-          </div>
-          <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#FFFFFF', marginBottom: '8px' }}>
-            Squad Not Available
+          <AlertCircle size={24} strokeWidth={1.5} color="var(--status-alert)" style={{ marginBottom: '12px' }} />
+          <h2 style={{ fontSize: '18px', fontWeight: 500, color: 'var(--text-primary)', marginBottom: '6px' }}>
+            Unavailable
           </h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.5, marginBottom: '28px' }}>
-            {error || 'This squad invitation link is invalid or no longer active.'}
+          <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginBottom: '20px' }}>
+            {error || 'Invalid invite link'}
           </p>
-          <button onClick={onCancel} className="btn-primary" style={{ width: '100%', padding: '12px' }}>
-            Return to Dashboard
+          <button onClick={onCancel} className="btn-primary" style={{ width: '100%', height: '40px' }}>
+            Home
           </button>
         </div>
       </div>
@@ -236,119 +189,93 @@ export const JoinSquadPage: React.FC<JoinSquadPageProps> = ({
       style={{
         width: '100%',
         height: '100%',
-        minHeight: '100%',
         overflowY: 'auto',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: 'var(--bg-canvas)',
-        padding: '24px 16px calc(88px + env(safe-area-inset-bottom, 16px))',
-        position: 'relative',
+        padding: '24px 16px calc(80px + env(safe-area-inset-bottom, 16px))',
         boxSizing: 'border-box'
       }}
     >
       <div
-        className="cockpit-card animate-modal-in"
+        className="surface-card animate-modal-in"
         style={{
-          maxWidth: '500px',
+          maxWidth: '440px',
           width: '100%',
-          padding: '32px 28px',
+          padding: '24px',
           border: '1px solid var(--border-medium)',
-          boxShadow: 'var(--shadow-elevated)',
-          position: 'relative'
+          boxShadow: 'var(--shadow-lg)'
         }}
       >
-        {/* Header Badge */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-          <span className="badge badge-blue">CONVOY INVITATION</span>
-          <span className="font-mono text-cyan" style={{ fontSize: '12px', fontWeight: 700 }}>
-            CODE: {squad.squadId}
+          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Invite</span>
+          <span className="font-mono" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+            {squad.squadId}
           </span>
         </div>
 
-        <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.25, margin: 0 }}>
-          {squad.name || `Trip to ${squad.destination}`}
+        <h1 style={{ fontSize: '22px', fontWeight: 500, color: 'var(--text-primary)', lineHeight: 1.2, margin: 0 }}>
+          {squad.name || squad.destination}
         </h1>
-        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '6px', marginBottom: '24px' }}>
-          Trip Leader: <strong style={{ color: 'var(--accent-cyan)' }}>{squad.hostName}</strong>
+        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px', marginBottom: '20px' }}>
+          Host: {squad.hostName}
         </p>
 
-        {/* Squad Details Cockpit Block */}
+        {/* Trip Summary */}
         <div
-          className="elevated-card"
           style={{
-            padding: '18px 20px',
+            padding: '16px',
+            borderRadius: 'var(--radius-sm)',
+            backgroundColor: 'var(--bg-primary)',
+            border: '1px solid var(--border-subtle)',
+            marginBottom: '20px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '16px',
-            marginBottom: '24px',
-            backgroundColor: 'var(--bg-primary)'
+            gap: '16px'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div
-              style={{
-                width: '38px',
-                height: '38px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'rgba(0, 102, 255, 0.12)',
-                border: '1px solid rgba(0, 102, 255, 0.25)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0
-              }}
-            >
-              <Flag size={18} color="var(--accent-cyan)" />
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                DESTINATION
-              </div>
-              <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {squad.destination}
-              </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+            <Flag size={16} strokeWidth={1.5} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+            <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {squad.destination}
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', paddingTop: '14px', borderTop: '1px solid var(--border-subtle)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', paddingTop: '12px', borderTop: '1px solid var(--border-subtle)' }}>
             <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 800, letterSpacing: '0.5px' }}>ROUTE</div>
-              <div className="font-mono text-cyan" style={{ fontSize: '15px', fontWeight: 800 }}>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Distance</div>
+              <div className="font-mono" style={{ fontSize: '15px', fontWeight: 500, color: 'var(--text-primary)', marginTop: '2px' }}>
                 {formatDistance(squad.canonicalRoute.distance)}
               </div>
             </div>
-
             <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 800, letterSpacing: '0.5px' }}>EST. DURATION</div>
-              <div className="font-mono text-green" style={{ fontSize: '15px', fontWeight: 800 }}>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Duration</div>
+              <div className="font-mono" style={{ fontSize: '15px', fontWeight: 500, color: 'var(--text-primary)', marginTop: '2px' }}>
                 {formatDuration(squad.canonicalRoute.duration)}
               </div>
             </div>
-
             <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 800, letterSpacing: '0.5px' }}>RIDERS</div>
-              <div className="font-mono" style={{ fontSize: '15px', fontWeight: 800, color: '#FFFFFF' }}>
-                {memberCount} active
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Riders</div>
+              <div className="font-mono" style={{ fontSize: '15px', fontWeight: 500, color: 'var(--text-primary)', marginTop: '2px' }}>
+                {memberCount}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Member Name Input */}
-        <div style={{ marginBottom: '24px', textAlign: 'left' }}>
+        {/* Name Input */}
+        <div style={{ marginBottom: '20px' }}>
           <label
             htmlFor="join-member-name"
             style={{
-              fontSize: '11px',
-              fontWeight: 800,
-              color: nameError ? 'var(--status-alert)' : 'var(--text-muted)',
+              fontSize: '12px',
+              color: nameError ? 'var(--status-alert)' : 'var(--text-secondary)',
               display: 'block',
-              marginBottom: '6px',
-              letterSpacing: '0.4px'
+              marginBottom: '6px'
             }}
           >
-            YOUR CALLSIGN / DISPLAY NAME *
+            Your name
           </label>
           <input
             id="join-member-name"
@@ -358,91 +285,59 @@ export const JoinSquadPage: React.FC<JoinSquadPageProps> = ({
               setMemberName(e.target.value);
               if (nameError) setNameError(null);
             }}
-            placeholder="e.g. Apex Pilot, Road Runner"
+            placeholder="Name"
             className="input-base"
-            style={{
-              width: '100%',
-              fontSize: '14px',
-              borderColor: nameError ? 'var(--status-alert)' : undefined
-            }}
+            style={{ borderColor: nameError ? 'var(--status-alert)' : undefined }}
             autoFocus
             autoComplete="nickname"
           />
-          {nameError ? (
-            <p style={{ fontSize: '12px', color: 'var(--status-alert)', marginTop: '6px', fontWeight: 600 }}>
+          {nameError && (
+            <p style={{ fontSize: '12px', color: 'var(--status-alert)', marginTop: '6px' }}>
               {nameError}
-            </p>
-          ) : (
-            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '6px' }}>
-              Your callsign will be visible to the convoy lead and riders on the shared radar.
             </p>
           )}
         </div>
 
-        {/* Action Buttons */}
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <button type="button" onClick={onCancel} className="btn-secondary" style={{ flex: 1, padding: '13px' }}>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button type="button" onClick={onCancel} className="btn-secondary" style={{ flex: 1, height: '40px' }}>
             Cancel
           </button>
-          <button
-            type="button"
-            onClick={handleJoinClick}
-            className="btn-primary"
-            style={{ flex: 2, padding: '13px', fontSize: '14px' }}
-          >
-            <Navigation size={16} />
-            <span>Join Convoy</span>
+          <button type="button" onClick={handleJoinClick} className="btn-primary" style={{ flex: 2, height: '40px' }}>
+            Join
           </button>
         </div>
       </div>
 
-      {/* Permission Explanation Modal */}
+      {/* Location Permission Dialog */}
       {showPermissionDialog && (
         <div className="modal-overlay">
           <div
-            className="cockpit-card animate-modal-in"
+            className="surface-card animate-modal-in"
             style={{
-              maxWidth: '440px',
+              maxWidth: '380px',
               width: '100%',
-              padding: '30px 24px',
+              padding: '24px',
               textAlign: 'center',
-              backgroundColor: 'var(--bg-elevated)',
-              boxShadow: 'var(--shadow-elevated)'
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border-medium)',
+              boxShadow: 'var(--shadow-lg)'
             }}
             role="dialog"
             aria-modal="true"
           >
-            <div
-              style={{
-                width: '54px',
-                height: '54px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(0, 102, 255, 0.12)',
-                border: '1px solid rgba(0, 102, 255, 0.3)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 16px'
-              }}
-            >
-              <ShieldCheck size={26} color="var(--accent-cyan)" />
-            </div>
-
-            <h3 style={{ fontSize: '19px', fontWeight: 800, color: '#FFFFFF', marginBottom: '8px' }}>
-              Live GPS Sync Permission
+            <ShieldCheck size={24} strokeWidth={1.5} color="var(--text-primary)" style={{ marginBottom: '12px' }} />
+            <h3 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--text-primary)', marginBottom: '6px' }}>
+              Location access
             </h3>
-            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '24px' }}>
-              SquadMaps uses your GPS location to provide synchronized turn-by-turn routing and calculate inter-member distances in real time.
-              <br /><br />
-              <strong style={{ color: 'var(--text-primary)' }}>Your location is only active within this squad session.</strong> You can pause GPS sharing anytime during the drive.
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '20px' }}>
+              Shared only during this session. Pause anytime.
             </p>
-
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div style={{ display: 'flex', gap: '8px' }}>
               <button
                 type="button"
                 onClick={() => setShowPermissionDialog(false)}
                 className="btn-secondary"
-                style={{ flex: 1, padding: '12px' }}
+                style={{ flex: 1, height: '40px' }}
               >
                 Cancel
               </button>
@@ -451,9 +346,9 @@ export const JoinSquadPage: React.FC<JoinSquadPageProps> = ({
                 onClick={handleConfirmJoinWithLocation}
                 disabled={isJoining}
                 className="btn-primary"
-                style={{ flex: 2, padding: '12px', fontSize: '14px' }}
+                style={{ flex: 2, height: '40px' }}
               >
-                {isJoining ? 'Connecting...' : 'Allow GPS & Enter'}
+                {isJoining ? 'Joining' : 'Allow & join'}
               </button>
             </div>
           </div>

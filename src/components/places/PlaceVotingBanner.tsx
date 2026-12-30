@@ -1,6 +1,6 @@
 import React from 'react';
 import { PlaceSuggestion } from '../../types/places';
-import { ThumbsUp, ThumbsDown, Utensils, Fuel, Coffee, Hotel, Building, MapPin, X } from 'lucide-react';
+import { ThumbsUp, ThumbsDown, MapPin, X } from 'lucide-react';
 
 interface PlaceVotingBannerProps {
   suggestion: PlaceSuggestion;
@@ -22,115 +22,88 @@ export const PlaceVotingBanner: React.FC<PlaceVotingBannerProps> = ({
 
   return (
     <div
-      className="cockpit-card animate-slide-down"
+      className="surface-card animate-slide-down"
       style={{
-        padding: '16px 18px',
-        backgroundColor: 'rgba(10, 15, 29, 0.95)',
-        border: '1px solid rgba(139, 92, 246, 0.4)',
-        boxShadow: 'var(--shadow-xl)'
+        padding: '12px 16px',
+        backgroundColor: 'var(--bg-primary)',
+        border: '1px solid var(--border-medium)',
+        boxShadow: 'var(--shadow-lg)',
+        pointerEvents: 'auto'
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <div
-            style={{
-              width: '32px',
-              height: '32px',
-              borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'rgba(139, 92, 246, 0.15)',
-              border: '1px solid rgba(139, 92, 246, 0.3)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0
-            }}
-          >
-            <MapPin size={18} color="var(--accent-purple)" />
-          </div>
-          <div>
-            <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--accent-purple)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Stop Proposal by {suggestion.createdByName}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+          <MapPin size={15} strokeWidth={1.5} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+              {suggestion.createdByName} · Stop
             </div>
-            <div style={{ fontSize: '15px', fontWeight: 800, color: '#FFFFFF', letterSpacing: '-0.01em' }}>
-              "Should we stop here?"
+            <div
+              style={{
+                fontSize: '14px',
+                fontWeight: 500,
+                color: 'var(--text-primary)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              {suggestion.place.name}
             </div>
           </div>
         </div>
 
-        {onClose && (
-          <button
-            onClick={onClose}
-            className="btn-icon"
-            style={{ width: '28px', height: '28px', color: 'var(--text-muted)' }}
-            aria-label="Dismiss stop suggestion"
-          >
-            <X size={15} />
-          </button>
-        )}
-      </div>
-
-      <div
-        style={{
-          marginTop: '10px',
-          padding: '10px 14px',
-          borderRadius: 'var(--radius-sm)',
-          backgroundColor: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center'
-        }}
-      >
-        <div style={{ minWidth: 0, paddingRight: '12px' }}>
-          <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {suggestion.place.name}
-          </div>
-          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {suggestion.place.address}
-          </div>
-        </div>
-
-        <div className="badge badge-cyan" style={{ fontSize: '11px', flexShrink: 0, fontWeight: 700 }}>
-          {yesVotes} / {totalMembers} Agrees
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <span className="font-mono" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+            {yesVotes}/{totalMembers}
+          </span>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-ghost"
+              style={{ width: '28px', height: '28px', padding: 0 }}
+              aria-label="Dismiss"
+            >
+              <X size={14} strokeWidth={1.5} />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
+      <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
         <button
-          className="btn-primary"
+          type="button"
+          className="btn-secondary"
           onClick={() => onVote(suggestion.id, true)}
           style={{
             flex: 1,
-            padding: '9px 12px',
+            height: '32px',
             fontSize: '13px',
-            background: userVote === true
-              ? 'linear-gradient(135deg, #00D6A0 0%, #059669 100%)'
-              : 'linear-gradient(135deg, #0066FF 0%, #0052CC 100%)',
-            border: 'none',
-            opacity: userVote === true ? 1 : 0.85
+            backgroundColor: userVote === true ? 'var(--status-live-dim)' : 'var(--bg-elevated)',
+            borderColor: userVote === true ? 'rgba(76, 195, 138, 0.4)' : 'var(--border-subtle)',
+            color: userVote === true ? 'var(--status-live)' : 'var(--text-primary)'
           }}
         >
-          <ThumbsUp size={15} />
-          <span>Yes, Stop Here</span>
+          <ThumbsUp size={14} strokeWidth={1.5} />
+          <span>Yes</span>
         </button>
 
         <button
+          type="button"
           className="btn-secondary"
           onClick={() => onVote(suggestion.id, false)}
           style={{
             flex: 1,
-            padding: '9px 12px',
+            height: '32px',
             fontSize: '13px',
-            backgroundColor: userVote === false ? 'rgba(239, 68, 68, 0.2)' : 'var(--bg-elevated)',
-            borderColor: userVote === false ? 'var(--status-alert)' : 'var(--border-subtle)',
-            color: userVote === false ? 'var(--status-alert)' : 'var(--text-secondary)',
-            fontWeight: 700,
-            opacity: userVote === false ? 1 : 0.85
+            backgroundColor: userVote === false ? 'var(--status-alert-dim)' : 'var(--bg-elevated)',
+            borderColor: userVote === false ? 'rgba(229, 72, 77, 0.4)' : 'var(--border-subtle)',
+            color: userVote === false ? 'var(--status-alert)' : 'var(--text-secondary)'
           }}
         >
-          <ThumbsDown size={15} />
-          <span>No, Keep Going</span>
+          <ThumbsDown size={14} strokeWidth={1.5} />
+          <span>No</span>
         </button>
       </div>
     </div>
