@@ -18,6 +18,7 @@ import { QRScannerModal } from '../components/common/QRScannerModal';
 
 interface HomePageProps {
   onOpenMap?: () => void;
+  onOpenItinerary?: () => void;
   onStartNavigating: () => void;
   onCreateSquad: () => void;
   onJoinSquad: (squadId: string) => void;
@@ -33,6 +34,7 @@ const FEATURES = [
 
 export const HomePage: React.FC<HomePageProps> = ({
   onOpenMap,
+  onOpenItinerary,
   onStartNavigating,
   onCreateSquad,
   onJoinSquad
@@ -248,6 +250,17 @@ export const HomePage: React.FC<HomePageProps> = ({
               >
                 <span>Join squad</span>
               </button>
+
+              {onOpenItinerary && (
+                <button
+                  type="button"
+                  className="btn-cyan"
+                  onClick={onOpenItinerary}
+                  style={{ height: '44px', padding: '0 20px', fontSize: '14px' }}
+                >
+                  <span>Smart Itinerary</span>
+                </button>
+              )}
 
               <button
                 type="button"

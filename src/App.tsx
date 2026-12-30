@@ -14,6 +14,9 @@ import { HostSettingsModal } from './components/host/HostSettingsModal';
 import { CreateSquadWizard } from './components/host/CreateSquadWizard';
 import { HomePage } from './pages/HomePage';
 import { JoinSquadPage } from './pages/JoinSquadPage';
+import { ItineraryPage } from './pages/ItineraryPage';
+import { parseItineraryShareCode } from './services/itinerary/itineraryDataService';
+import { NavigationTripHandoff } from './types/itinerary';
 import { routingProvider } from './services/routing';
 import { Place } from './types/places';
 import { Route, LatLng, VehicleMode } from './types/navigation';
@@ -41,7 +44,7 @@ import { GlobalHeader } from './components/common/GlobalHeader';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
 import { UserAccountModal } from './components/auth/UserAccountModal';
 
-type AppView = 'home' | 'join' | 'map';
+type AppView = 'home' | 'join' | 'map' | 'itinerary';
 
 const NavigationCockpit: React.FC<{
   onGoHome: () => void;
@@ -49,12 +52,16 @@ const NavigationCockpit: React.FC<{
   autoStartNavigationOnMount?: boolean;
   onOpenAccount?: () => void;
   openSquadPanelTrigger?: number;
+  pendingTrip?: NavigationTripHandoff | null;
+  onClearPendingTrip?: () => void;
 }> = ({
   onGoHome,
   openCreateSquadOnMount = false,
   autoStartNavigationOnMount = false,
   onOpenAccount,
-  openSquadPanelTrigger = 0
+  openSquadPanelTrigger = 0,
+  pendingTrip = null,
+  onClearPendingTrip
 }) => {
   const { user, updateProfileName } = useAuth();
   const {
@@ -476,6 +483,22 @@ const NavigationCockpit: React.FC<{
       }, 1000);
     }
   };
+
+  // Transfer itinerary only when user explicitly clicked "Start This Trip"
+  useEffect(() => {
+    if (!pendingTrip) return;
+    setSelectedTransportMode(pendingTrip.vehicleMode);
+    setSelectedDestination({
+      id: `itin-dest-${pendingTrip.itineraryId}`,
+      name: pendingTrip.destinationName,
+      category: 'attraction',
+      coordinates: pendingTrip.destinationCoords,
+      address: pendingTrip.destinationName
+    });
+    setActiveRoute(pendingTrip.route);
+    setAvailableRoutes([pendingTrip.route]);
+    setMapCenterPoint(pendingTrip.originCoords);
+  }, [pendingTrip]);
 
   // Clean up simulator on unmount
   useEffect(() => {
@@ -1173,6 +1196,51 @@ const NavigationCockpit: React.FC<{
         </div>
       )}
 
+      {/* Optional Trip Stops Strip — shown ONLY when launched from Itinerary "Start This Trip" */}
+      {pendingTrip && pendingTrip.stops.length > 0 && !isNavigating && (
+        <div
+          className="surface-card animate-slide-down"
+          style={{
+            position: 'absolute',
+            bottom: '84px',
+            left: '16px',
+            maxWidth: '340px',
+            zIndex: 84,
+            padding: '10px 12px',
+            backgroundColor: 'var(--bg-primary)',
+            borderColor: 'var(--border-medium)',
+            boxShadow: 'var(--shadow-lg)'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-primary)' }}>
+              {pendingTrip.title} · {pendingTrip.stops.length} stops
+            </span>
+            {onClearPendingTrip && (
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={onClearPendingTrip}
+                style={{ width: '24px', height: '24px', padding: 0 }}
+                aria-label="Dismiss trip stops"
+              >
+                <X size={13} strokeWidth={1.5} />
+              </button>
+            )}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '110px', overflowY: 'auto' }}>
+            {pendingTrip.stops.map((s, idx) => (
+              <div key={`${s.name}-${idx}`} style={{ fontSize: '11px', color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {idx + 1}. {s.name}
+                </span>
+                {s.arrivalTime && <span className="font-mono" style={{ color: 'var(--text-muted)', flexShrink: 0 }}>{s.arrivalTime}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Convoy Simulator Toggle (Desktop testing only) */}
       {!isMobile && (
         <div
@@ -1357,6 +1425,8 @@ const NavigationCockpit: React.FC<{
 const AppContent: React.FC = () => {
   const [currentView, setCurrentView] = useState<AppView>('home');
   const [targetSquadId, setTargetSquadId] = useState<string | null>(null);
+  const [targetItineraryCode, setTargetItineraryCode] = useState<string | null>(null);
+  const [pendingTrip, setPendingTrip] = useState<NavigationTripHandoff | null>(null);
   const [openCreateOnCockpit, setOpenCreateOnCockpit] = useState(false);
   const [autoStartNavOnCockpit, setAutoStartNavOnCockpit] = useState(false);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
@@ -1364,8 +1434,14 @@ const AppContent: React.FC = () => {
 
   const { squad } = useSquad();
 
-  // Check URL on load for invite links (?join=SQ-1234, /join/SQ-1234, #join=SQ-1234)
+  // Check URL on load for invite links (?join=SQ-1234) or shared itineraries (?itinerary=IT-1234)
   useEffect(() => {
+    const sharedItinerary = parseItineraryShareCode(window.location.href);
+    if (sharedItinerary) {
+      setTargetItineraryCode(sharedItinerary);
+      setCurrentView('itinerary');
+      return;
+    }
     const detected = parseSquadId(window.location.href);
     if (detected) {
       setTargetSquadId(detected);
@@ -1374,6 +1450,17 @@ const AppContent: React.FC = () => {
   }, []);
 
   const handleOpenMap = () => {
+    setOpenCreateOnCockpit(false);
+    setAutoStartNavOnCockpit(false);
+    setCurrentView('map');
+  };
+
+  const handleOpenItinerary = () => {
+    setCurrentView('itinerary');
+  };
+
+  const handleStartItineraryTrip = (handoff: NavigationTripHandoff) => {
+    setPendingTrip(handoff);
     setOpenCreateOnCockpit(false);
     setAutoStartNavOnCockpit(false);
     setCurrentView('map');
@@ -1392,12 +1479,13 @@ const AppContent: React.FC = () => {
 
   return (
     <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden' }}>
-      {/* Persistent Global Header on Home & Join pages */}
+      {/* Persistent Global Header on Home, Join & Itinerary pages */}
       {currentView !== 'map' && (
         <GlobalHeader
           currentView={currentView}
           onNavigate={(view) => {
             if (view === 'map') handleOpenMap();
+            else if (view === 'itinerary') handleOpenItinerary();
             else setCurrentView('home');
           }}
           onOpenAccount={() => setIsAccountModalOpen(true)}
@@ -1409,10 +1497,18 @@ const AppContent: React.FC = () => {
         {currentView === 'home' && (
           <HomePage
             onOpenMap={handleOpenMap}
+            onOpenItinerary={handleOpenItinerary}
             onStartNavigating={handleOpenMap}
             onCreateSquad={handleCreateSquad}
             onJoinSquad={handleJoinSquadId}
             onOpenAccount={() => setIsAccountModalOpen(true)}
+          />
+        )}
+
+        {currentView === 'itinerary' && (
+          <ItineraryPage
+            onStartTrip={handleStartItineraryTrip}
+            initialShareCode={targetItineraryCode}
           />
         )}
 
@@ -1447,6 +1543,8 @@ const AppContent: React.FC = () => {
             autoStartNavigationOnMount={autoStartNavOnCockpit}
             onOpenAccount={() => setIsAccountModalOpen(true)}
             openSquadPanelTrigger={openSquadPanelTrigger}
+            pendingTrip={pendingTrip}
+            onClearPendingTrip={() => setPendingTrip(null)}
           />
         )}
       </main>
@@ -1456,6 +1554,7 @@ const AppContent: React.FC = () => {
         currentView={currentView}
         onNavigate={(view) => {
           if (view === 'map') handleOpenMap();
+          else if (view === 'itinerary') handleOpenItinerary();
           else setCurrentView('home');
         }}
         onOpenAccount={() => setIsAccountModalOpen(true)}

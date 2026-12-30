@@ -1,10 +1,10 @@
 import React from 'react';
-import { Home, Navigation, Users, User } from 'lucide-react';
+import { Home, Navigation, Users, User, Compass } from 'lucide-react';
 import { useSquad } from '../../features/squad/SquadContext';
 
 interface MobileBottomNavProps {
-  currentView: 'home' | 'map' | 'join';
-  onNavigate: (view: 'home' | 'map') => void;
+  currentView: 'home' | 'map' | 'join' | 'itinerary';
+  onNavigate: (view: 'home' | 'map' | 'itinerary') => void;
   onOpenAccount: () => void;
   onOpenSquadAction: () => void;
 }
@@ -60,6 +60,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       <button type="button" onClick={() => onNavigate('map')} style={itemStyle(currentView === 'map')}>
         <Navigation size={18} strokeWidth={1.5} />
         <span>Map</span>
+      </button>
+
+      <button type="button" onClick={() => onNavigate('itinerary')} style={itemStyle(currentView === 'itinerary')}>
+        <Compass size={18} strokeWidth={1.5} />
+        <span>Itinerary</span>
       </button>
 
       <button type="button" onClick={onOpenSquadAction} style={itemStyle(Boolean(squad))}>

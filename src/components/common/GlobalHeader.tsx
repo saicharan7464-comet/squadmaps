@@ -1,11 +1,11 @@
 import React from 'react';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useSquad } from '../../features/squad/SquadContext';
-import { Home, Navigation, MessageSquare } from 'lucide-react';
+import { Home, Navigation, MessageSquare, Compass } from 'lucide-react';
 
 interface GlobalHeaderProps {
-  currentView: 'home' | 'map' | 'join';
-  onNavigate: (view: 'home' | 'map') => void;
+  currentView: 'home' | 'map' | 'join' | 'itinerary';
+  onNavigate: (view: 'home' | 'map' | 'itinerary') => void;
   onOpenAccount: () => void;
   onOpenChat?: () => void;
 }
@@ -109,6 +109,25 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
         >
           <Navigation size={16} strokeWidth={1.5} />
           <span>Map</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('itinerary')}
+          style={{
+            height: '32px',
+            padding: '0 12px',
+            fontSize: '14px',
+            fontWeight: 500,
+            borderRadius: 'var(--radius-sm)',
+            backgroundColor: currentView === 'itinerary' ? 'var(--bg-elevated)' : 'transparent',
+            border: currentView === 'itinerary' ? '1px solid var(--border-subtle)' : '1px solid transparent',
+            color: currentView === 'itinerary' ? 'var(--text-primary)' : 'var(--text-secondary)',
+            gap: '8px'
+          }}
+        >
+          <Compass size={16} strokeWidth={1.5} />
+          <span>Itinerary</span>
         </button>
 
         {squad && (
