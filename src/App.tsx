@@ -24,6 +24,7 @@ import { SquadMember } from './types/squad';
 import { squadDataService } from './services/squad/squadDataService';
 import { nominatimPlacesProvider } from './services/places/nominatimPlacesProvider';
 import { parseSquadId } from './utils/inviteUrl';
+import { formatETA } from './utils/format';
 import {
   Users,
   MessageSquare,
@@ -86,6 +87,7 @@ const NavigationCockpit: React.FC<{
     proposeRegroup,
     voteRegroup,
     setFocusedMemberId,
+    setViewerCoords,
     renameSquad,
     removeMember,
     endSquad,
@@ -224,18 +226,59 @@ const NavigationCockpit: React.FC<{
     }
   });
 
+  // Manual "Set My Location" pin mode (helps when desktop/Brave IP location resolves to wrong city)
+  const [isSettingMyLocation, setIsSettingMyLocation] = useState(false);
+
+  // Sync live location coordinates into SquadContext so inter-member distances ALWAYS compute
+  useEffect(() => {
+    setViewerCoords(location.coordinates);
+  }, [location.coordinates, setViewerCoords]);
+
+  // Center map on user's first real GPS/manual fix if not navigating and no route bounds are active
+  const didAutoCenterRef = useRef(false);
+  const usedFallbackOriginRef = useRef(false);
+  useEffect(() => {
+    if (!location.coordinates || isNavigating || activeRoute || didAutoCenterRef.current) return;
+    didAutoCenterRef.current = true;
+    setMapCenterPoint(location.coordinates);
+  }, [location.coordinates, isNavigating, activeRoute]);
+
+  // If user searched a destination before GPS locked, auto-recalculate route once real GPS arrives
+  useEffect(() => {
+    if (!location.coordinates || !usedFallbackOriginRef.current || !selectedDestination || squad) return;
+    usedFallbackOriginRef.current = false;
+    routingProvider
+      .calculateRoutes(location.coordinates, selectedDestination.coordinates, selectedTransportMode)
+      .then((routes) => {
+        if (routes.length > 0) {
+          setAvailableRoutes(routes);
+          setActiveRoute(routes[0]);
+        }
+      })
+      .catch(() => {});
+  }, [location.coordinates, selectedDestination, selectedTransportMode, squad]);
+
   // Broadcast current user's live coordinates & metrics to squad
   useEffect(() => {
     if (!location.coordinates || !squad) return;
+
+    const remainingDist = turnByTurn.distanceRemaining || (activeRoute ? activeRoute.distance : 0);
+    const remainingDur = turnByTurn.durationRemaining || (activeRoute ? activeRoute.duration : 0);
+    const computedEta =
+      turnByTurn.etaString && turnByTurn.etaString !== 'Calculating...'
+        ? turnByTurn.etaString
+        : remainingDur > 0
+        ? formatETA(remainingDur)
+        : 'Calculating...';
 
     updateMyLocation(
       location.coordinates,
       location.speed,
       location.heading,
       location.accuracy,
-      turnByTurn.distanceRemaining || (activeRoute ? activeRoute.distance : 0),
-      turnByTurn.etaString,
-      turnByTurn.durationRemaining || (activeRoute ? activeRoute.duration : 0),
+      remainingDist,
+      computedEta,
+      remainingDur,
       location.isSharingPaused
     );
   }, [
@@ -256,6 +299,7 @@ const NavigationCockpit: React.FC<{
   const handleSelectPlace = async (place: Place, modeOverride?: VehicleMode) => {
     setSelectedDestination(place);
     const mode = modeOverride || selectedTransportMode;
+    usedFallbackOriginRef.current = !location.coordinates;
     const origin: LatLng = location.coordinates || { lat: 17.385, lng: 78.4867 };
     setIsCalculatingRoutes(true);
     try {
@@ -392,6 +436,31 @@ const NavigationCockpit: React.FC<{
   };
 
   const handleMapClick = async (coords: LatLng) => {
+    if (isSettingMyLocation) {
+      location.setManualLocation(coords);
+      setIsSettingMyLocation(false);
+      setMapCenterPoint(coords);
+      // Recalculate active destination route from new real location if one is selected
+      if (selectedDestination) {
+        routingProvider
+          .calculateRoutes(coords, selectedDestination.coordinates, selectedTransportMode)
+          .then((routes) => {
+            if (routes.length > 0) {
+              setAvailableRoutes(routes);
+              setActiveRoute(routes[0]);
+            }
+          })
+          .catch(() => {});
+      } else if (squad?.destinationCoordinates) {
+        routingProvider
+          .calculateRoutes(coords, squad.destinationCoordinates, squad.vehicleMode || 'car')
+          .then((routes) => {
+            if (routes.length > 0) setActiveRoute(routes[0]);
+          })
+          .catch(() => {});
+      }
+      return;
+    }
     if (isSelectingMeetingPoint) {
       setSelectedMeetingCoords(coords);
       setSelectedMeetingName('Locating...');
@@ -529,6 +598,7 @@ const NavigationCockpit: React.FC<{
         previewRoute={previewMeetingRoute}
         centerPoint={mapCenterPoint}
         focusedMemberId={focusedMemberId}
+        currentUserId={user?.id || ''}
         onMemberClick={handleLocateMember}
         onMapClick={handleMapClick}
         isNavigating={isNavigating}
@@ -602,6 +672,93 @@ const NavigationCockpit: React.FC<{
           </button>
         </div>
       )}
+
+      {/* GPS Status & Set Pin Pill (shown when GPS is denied, missing, coarse IP fix, manual, or picking) */}
+      {!isSelectingMeetingPoint &&
+        (isSettingMyLocation ||
+          location.permissionDenied ||
+          !location.coordinates ||
+          location.accuracy > 1500 ||
+          location.isManualOverride) && (
+          <div
+            className="surface-card"
+            style={{
+              position: 'absolute',
+              right: '12px',
+              top: isNavigating ? '108px' : '112px',
+              zIndex: 42,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '6px 10px',
+              backgroundColor: 'var(--bg-primary)',
+              borderColor: isSettingMyLocation
+                ? 'var(--border-active)'
+                : location.permissionDenied
+                ? 'rgba(229, 72, 77, 0.45)'
+                : 'var(--border-medium)',
+              fontSize: '12px',
+              color: 'var(--text-secondary)',
+              boxShadow: 'var(--shadow-md)'
+            }}
+          >
+            <span>
+              {isSettingMyLocation
+                ? 'Tap map for your location'
+                : location.isManualOverride
+                ? 'Pin set manually'
+                : location.permissionDenied
+                ? 'GPS denied'
+                : !location.coordinates
+                ? 'Locating...'
+                : `Approx ±${Math.round(location.accuracy / 1000)} km`}
+            </span>
+
+            {!isSettingMyLocation && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setIsSettingMyLocation(true)}
+                style={{ height: '24px', padding: '0 8px', fontSize: '11px' }}
+              >
+                Set pin
+              </button>
+            )}
+
+            {isSettingMyLocation && (
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => setIsSettingMyLocation(false)}
+                style={{ height: '24px', padding: '0 6px', fontSize: '11px' }}
+              >
+                Cancel
+              </button>
+            )}
+
+            {location.isManualOverride && !isSettingMyLocation && (
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => location.clearManualLocation()}
+                style={{ height: '24px', padding: '0 6px', fontSize: '11px', color: 'var(--accent-cyan)' }}
+              >
+                Use GPS
+              </button>
+            )}
+
+            {!location.isManualOverride && !isSettingMyLocation && location.permissionDenied && (
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => location.startTracking()}
+                style={{ height: '24px', padding: '0 6px', fontSize: '11px', color: 'var(--accent-cyan)' }}
+              >
+                Retry
+              </button>
+            )}
+          </div>
+        )}
 
       {/* Squad Drawer Toggle */}
       {!isSelectingMeetingPoint && (

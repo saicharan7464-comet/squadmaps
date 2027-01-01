@@ -105,8 +105,8 @@ export const SquadMemberCard: React.FC<SquadMemberCardProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px', fontSize: '12px', color: statusColor }}>
             <span>{statusLabel}</span>
             {!isCurrentUser && member.distanceFromUser !== undefined && (
-              <span className="font-mono" style={{ color: 'var(--text-muted)' }}>
-                · {formatDistance(member.distanceFromUser)}
+              <span className="font-mono" style={{ color: 'var(--accent-cyan)' }}>
+                · {formatDistance(member.distanceFromUser)} away
               </span>
             )}
           </div>

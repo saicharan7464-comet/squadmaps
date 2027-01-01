@@ -6,6 +6,7 @@ import { Place, PlaceSuggestion } from '../../types/places';
 import { squadDataService } from '../../services/squad/squadDataService';
 import { useAuth } from '../auth/AuthContext';
 import { haversineDistance } from '../../utils/geo';
+import { formatETA } from '../../utils/format';
 import { soundService } from '../../services/audio/soundService';
 
 interface SquadContextType {
@@ -48,6 +49,7 @@ interface SquadContextType {
   proposeRegroup: (name: string, coordinates: LatLng) => Promise<void>;
   voteRegroup: (accept: boolean) => Promise<void>;
   setFocusedMemberId: (id: string | null) => void;
+  setViewerCoords: (coords: LatLng | null) => void;
 
   // Session Ended Notifications
   sessionEndedNotice: string | null;
@@ -75,6 +77,7 @@ export const SquadProvider: React.FC<{
   const [fallingBehindAlert, setFallingBehindAlert] = useState<string | null>(null);
   const [arrivalNotification, setArrivalNotification] = useState<string | null>(null);
   const [focusedMemberId, setFocusedMemberId] = useState<string | null>(null);
+  const [viewerCoords, setViewerCoords] = useState<LatLng | null>(userCoords);
   const [sessionEndedNotice, setSessionEndedNotice] = useState<string | null>(null);
 
   const prevArrivedMembersRef = useRef<Set<string>>(new Set());
@@ -242,16 +245,28 @@ export const SquadProvider: React.FC<{
 
   // Compute inter-member distance from viewing user and relative position
   const enrichedMembers = useMemo(() => {
-    if (!userCoords) return members;
-
     const currentMember = members.find((m) => m.userId === user?.id);
+    const effectiveCoords: LatLng | null =
+      viewerCoords ||
+      userCoords ||
+      (currentMember && (currentMember.latitude !== 0 || currentMember.longitude !== 0)
+        ? { lat: currentMember.latitude, lng: currentMember.longitude }
+        : null);
+
+    if (!effectiveCoords) return members;
 
     return members.map((m) => {
-      const distFromUser = haversineDistance(userCoords, { lat: m.latitude, lng: m.longitude });
+      const hasValidMemberCoords = m.latitude !== 0 || m.longitude !== 0;
+      const distFromUser =
+        m.userId === user?.id
+          ? 0
+          : hasValidMemberCoords
+          ? haversineDistance(effectiveCoords, { lat: m.latitude, lng: m.longitude })
+          : undefined;
       let relativePosition: 'ahead' | 'behind' | 'with_you' = 'with_you';
       let deltaDist = 0;
 
-      if (currentMember) {
+      if (currentMember && m.userId !== user?.id) {
         deltaDist = m.distanceRemaining - currentMember.distanceRemaining;
         if (deltaDist > 150) {
           relativePosition = 'behind';
@@ -260,14 +275,22 @@ export const SquadProvider: React.FC<{
         }
       }
 
+      const resolvedEta =
+        m.eta && m.eta !== 'Calculating...'
+          ? m.eta
+          : m.etaSeconds > 0
+          ? formatETA(m.etaSeconds)
+          : m.eta;
+
       return {
         ...m,
-        distanceFromUser: Math.round(distFromUser),
+        eta: resolvedEta,
+        distanceFromUser: distFromUser !== undefined ? Math.round(distFromUser) : undefined,
         relativePosition,
         distanceDifferenceWithUser: Math.round(deltaDist)
       };
     });
-  }, [members, userCoords, user?.id]);
+  }, [members, viewerCoords, userCoords, user?.id]);
 
   // Squad progress summary
   const squadProgress: SquadProgress = useMemo(() => {
@@ -376,7 +399,7 @@ export const SquadProvider: React.FC<{
       heading: 0,
       accuracy: 10,
       lastUpdated: Date.now(),
-      eta: 'Calculating...',
+      eta: canonicalRoute.duration > 0 ? formatETA(canonicalRoute.duration) : 'Calculating...',
       etaSeconds: canonicalRoute.duration,
       distanceRemaining: canonicalRoute.distance,
       status: 'active',
@@ -472,7 +495,7 @@ export const SquadProvider: React.FC<{
       heading: 0,
       accuracy: 10,
       lastUpdated: Date.now(),
-      eta: 'Calculating...',
+      eta: existingSquad.canonicalRoute?.duration ? formatETA(existingSquad.canonicalRoute.duration) : 'Calculating...',
       etaSeconds: existingSquad.canonicalRoute?.duration || 0,
       distanceRemaining: existingSquad.canonicalRoute?.distance || 0,
       status: 'active',
@@ -724,6 +747,7 @@ export const SquadProvider: React.FC<{
         proposeRegroup,
         voteRegroup,
         setFocusedMemberId,
+        setViewerCoords,
         renameSquad,
         changeDestination,
         removeMember,

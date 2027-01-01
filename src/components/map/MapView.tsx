@@ -3,6 +3,7 @@ import { LatLng, Route } from '../../types/navigation';
 import { SquadMember, RegroupPoint } from '../../types/squad';
 import { Place } from '../../types/places';
 import { formatDistance, formatSpeed } from '../../utils/format';
+import { haversineDistance } from '../../utils/geo';
 import { Navigation, Compass, Layers, Plus, Minus } from 'lucide-react';
 import L from 'leaflet';
 
@@ -21,6 +22,7 @@ interface MapViewProps {
   centerPoint?: LatLng | null;
   suggestedPlaces?: Place[];
   focusedMemberId?: string | null;
+  currentUserId?: string;
   onMemberClick?: (member: SquadMember) => void;
   onMapClick?: (coords: LatLng) => void;
   isNavigating?: boolean;
@@ -40,6 +42,7 @@ export const MapView: React.FC<MapViewProps> = ({
   centerPoint,
   suggestedPlaces = [],
   focusedMemberId,
+  currentUserId,
   onMemberClick,
   onMapClick,
   isNavigating = false
@@ -50,6 +53,7 @@ export const MapView: React.FC<MapViewProps> = ({
   const previewRoutePolylineRef = useRef<L.FeatureGroup | null>(null);
   const userMarkerRef = useRef<L.Marker | null>(null);
   const memberMarkersRef = useRef<Map<string, L.Marker>>(new Map());
+  const distanceLinesRef = useRef<L.FeatureGroup | null>(null);
   const destMarkerRef = useRef<L.Marker | null>(null);
   const regroupMarkerRef = useRef<L.Marker | null>(null);
   const previewMarkerRef = useRef<L.Marker | null>(null);
@@ -100,6 +104,7 @@ export const MapView: React.FC<MapViewProps> = ({
 
     const { url, options } = getTileConfig(mapLayer);
     tileLayerRef.current = L.tileLayer(url, options).addTo(map);
+    distanceLinesRef.current = L.featureGroup().addTo(map);
     mapInstanceRef.current = map;
 
     map.on('click', (e: L.LeafletMouseEvent) => {
@@ -121,10 +126,24 @@ export const MapView: React.FC<MapViewProps> = ({
     tileLayerRef.current = L.tileLayer(url, options).addTo(mapInstanceRef.current);
   }, [mapLayer]);
 
-  // User Marker
+  // User Marker (hidden when the user is already shown as a squad member avatar to avoid duplicate overlapping pins)
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !userLocation) return;
+
+    const alreadyShownInSquad = Boolean(
+      currentUserId && squadMembers.some((m) => m.userId === currentUserId)
+    );
+    if (alreadyShownInSquad) {
+      if (userMarkerRef.current) {
+        map.removeLayer(userMarkerRef.current);
+        userMarkerRef.current = null;
+      }
+      if (isNavigating) {
+        map.panTo([userLocation.lat, userLocation.lng], { animate: true, duration: 0.5 });
+      }
+      return;
+    }
 
     const userIconHtml = `
       <div style="position: relative; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;">
@@ -155,7 +174,7 @@ export const MapView: React.FC<MapViewProps> = ({
     if (isNavigating) {
       map.panTo([userLocation.lat, userLocation.lng], { animate: true, duration: 0.5 });
     }
-  }, [userLocation, userHeading, isNavigating]);
+  }, [userLocation, userHeading, isNavigating, squadMembers, currentUserId]);
 
   // Squad Member Markers
   useEffect(() => {
@@ -171,7 +190,23 @@ export const MapView: React.FC<MapViewProps> = ({
       }
     });
 
+    // Clear & redraw dashed distance lines between viewing user and other squad members
+    const linesGroup = distanceLinesRef.current;
+    if (linesGroup) {
+      linesGroup.clearLayers();
+    }
+
+    const viewerCoord: LatLng | null =
+      userLocation ||
+      (() => {
+        const self = currentUserId ? squadMembers.find((m) => m.userId === currentUserId) : undefined;
+        return self && (self.latitude !== 0 || self.longitude !== 0)
+          ? { lat: self.latitude, lng: self.longitude }
+          : null;
+      })();
+
     squadMembers.forEach((member) => {
+      const isSelf = Boolean(currentUserId && member.userId === currentUserId);
       const isBehind = member.status === 'behind';
       const isArrived = member.status === 'arrived';
       const isOffline = !member.online || member.status === 'offline';
@@ -185,20 +220,56 @@ export const MapView: React.FC<MapViewProps> = ({
         ? '#4cc38a'
         : member.color || '#3b82f6';
 
+      const computedDist =
+        !isSelf && viewerCoord && (member.latitude !== 0 || member.longitude !== 0)
+          ? member.distanceFromUser !== undefined
+            ? member.distanceFromUser
+            : Math.round(haversineDistance(viewerCoord, { lat: member.latitude, lng: member.longitude }))
+          : undefined;
+
+      // Draw connecting distance line + midpoint badge to every other active member
+      if (linesGroup && !isSelf && viewerCoord && (member.latitude !== 0 || member.longitude !== 0) && computedDist !== undefined && computedDist > 10) {
+        const line = L.polyline(
+          [
+            [viewerCoord.lat, viewerCoord.lng],
+            [member.latitude, member.longitude]
+          ],
+          {
+            color: isBehind ? '#e5484d' : '#60a5fa',
+            weight: 2,
+            opacity: 0.75,
+            dashArray: '6, 8',
+            interactive: false
+          }
+        );
+        line.addTo(linesGroup);
+
+        const midLat = (viewerCoord.lat + member.latitude) / 2;
+        const midLng = (viewerCoord.lng + member.longitude) / 2;
+        const midIcon = L.divIcon({
+          html: `<div style="background:rgba(14,16,19,0.94);border:1px solid ${isBehind ? 'rgba(229,72,77,0.55)' : 'rgba(96,165,250,0.55)'};color:#edeff2;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;padding:2px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.5);">${formatDistance(computedDist)}</div>`,
+          className: 'squad-distance-label',
+          iconSize: [72, 22],
+          iconAnchor: [36, 11]
+        });
+        L.marker([midLat, midLng], { icon: midIcon, interactive: false, zIndexOffset: 750 }).addTo(linesGroup);
+      }
+
+      const firstName = isSelf ? 'You' : member.name.split(' ')[0];
       const statusTag = isPaused
         ? 'Paused'
         : isOffline
         ? 'Offline'
         : isArrived
         ? 'Arrived'
-        : member.distanceFromUser !== undefined
-        ? formatDistance(member.distanceFromUser)
+        : !isSelf && computedDist !== undefined
+        ? `${formatDistance(computedDist)} · ${formatSpeed(member.speed)}`
         : formatSpeed(member.speed);
 
       const memberIconHtml = `
         <div style="position: relative; display: flex; flex-direction: column; align-items: center; cursor: pointer;">
-          <div style="background: rgba(20, 23, 28, 0.94); border: 1px solid rgba(237,239,242,0.14); color: #edeff2; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500; padding: 2px 6px; border-radius: 6px; white-space: nowrap; margin-bottom: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">
-            ${member.name.split(' ')[0]} · ${statusTag}
+          <div style="background: rgba(20, 23, 28, 0.94); border: 1px solid rgba(237,239,242,0.16); color: #edeff2; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500; padding: 2px 7px; border-radius: 6px; white-space: nowrap; margin-bottom: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.45);">
+            ${firstName} · ${statusTag}
           </div>
           <div style="position: relative; width: 28px; height: 28px; border-radius: 50%; border: 2px solid ${markerColor}; overflow: hidden; background: #191d23;">
             <img src="${member.profileImage}" alt="${member.name}" style="width: 100%; height: 100%; object-fit: cover;" />
@@ -209,8 +280,8 @@ export const MapView: React.FC<MapViewProps> = ({
       const memberIcon = L.divIcon({
         html: memberIconHtml,
         className: 'squad-member-marker',
-        iconSize: [120, 52],
-        iconAnchor: [60, 40]
+        iconSize: [160, 52],
+        iconAnchor: [80, 40]
       });
 
       const existingMarker = memberMarkersRef.current.get(member.userId);
@@ -220,7 +291,7 @@ export const MapView: React.FC<MapViewProps> = ({
       } else {
         const marker = L.marker([member.latitude, member.longitude], {
           icon: memberIcon,
-          zIndexOffset: 800
+          zIndexOffset: isSelf ? 900 : 800
         }).addTo(map);
 
         marker.on('click', () => {
@@ -230,7 +301,7 @@ export const MapView: React.FC<MapViewProps> = ({
         memberMarkersRef.current.set(member.userId, marker);
       }
     });
-  }, [squadMembers, onMemberClick]);
+  }, [squadMembers, userLocation, currentUserId, onMemberClick]);
 
   useEffect(() => {
     if (!focusedMemberId || !mapInstanceRef.current) return;

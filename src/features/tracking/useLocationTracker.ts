@@ -14,156 +14,258 @@ export interface LocationState {
   permissionError: string | null;
   isSharingPaused: boolean;
   isSimulating: boolean;
+  isManualOverride: boolean;
+  source: 'gps' | 'network' | 'manual' | 'sim' | null;
 }
 
+const MANUAL_COORDS_KEY = 'squadmaps_manual_location_v1';
+
+const loadSavedManualCoords = (): LatLng | null => {
+  try {
+    const raw = localStorage.getItem(MANUAL_COORDS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.lat === 'number' && typeof parsed?.lng === 'number') {
+      return parsed;
+    }
+  } catch {}
+  return null;
+};
+
 export function useLocationTracker(initialCoords?: LatLng) {
+  const savedManual = typeof window !== 'undefined' ? loadSavedManualCoords() : null;
+
   const [state, setState] = useState<LocationState>({
-    coordinates: initialCoords || null,
+    coordinates: savedManual || initialCoords || null,
     speed: 0,
     heading: 0,
-    accuracy: 10,
+    accuracy: savedManual ? 10 : 0,
     timestamp: Date.now(),
     isStationary: true,
-    permissionGranted: false,
+    permissionGranted: Boolean(savedManual),
     permissionDenied: false,
     permissionError: null,
     isSharingPaused: false,
-    isSimulating: false
+    isSimulating: false,
+    isManualOverride: Boolean(savedManual),
+    source: savedManual ? 'manual' : null
   });
 
-  const prevCoordsRef = useRef<LatLng | null>(initialCoords || null);
+  const prevCoordsRef = useRef<LatLng | null>(savedManual || initialCoords || null);
   const prevTimeRef = useRef<number>(Date.now());
+  const headingRef = useRef<number>(0);
+  const bestAccuracyRef = useRef<number>(Infinity);
+  const bestFixTimeRef = useRef<number>(0);
+  const isManualRef = useRef<boolean>(Boolean(savedManual));
   const watchIdRef = useRef<number | null>(null);
+  const fallbackWatchIdRef = useRef<number | null>(null);
   const simulationTimerRef = useRef<any>(null);
 
-  // Toggle Location Sharing Privacy
+  const clearWatches = useCallback(() => {
+    if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+      if (fallbackWatchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(fallbackWatchIdRef.current);
+        fallbackWatchIdRef.current = null;
+      }
+    }
+  }, []);
+
   const togglePauseSharing = useCallback(() => {
     setState((prev) => ({ ...prev, isSharingPaused: !prev.isSharingPaused }));
   }, []);
 
-  // Request & Watch Location
+  const applyPosition = useCallback((position: GeolocationPosition, source: 'gps' | 'network') => {
+    if (isManualRef.current) return;
+
+    const { latitude, longitude, speed: rawSpeed, heading: rawHeading, accuracy } = position.coords;
+    const currentCoords: LatLng = { lat: latitude, lng: longitude };
+    const currentTime = position.timestamp || Date.now();
+    const acc = typeof accuracy === 'number' && !isNaN(accuracy) ? accuracy : 9999;
+
+    // Ignore very coarse IP/cell jumps if we already have an accurate recent GPS fix
+    const ageOfBestMs = currentTime - bestFixTimeRef.current;
+    if (bestAccuracyRef.current <= 150 && ageOfBestMs < 60000 && acc > 1000) {
+      return;
+    }
+
+    if (acc < bestAccuracyRef.current || ageOfBestMs > 60000) {
+      bestAccuracyRef.current = acc;
+      bestFixTimeRef.current = currentTime;
+    }
+
+    let speedKmh = 0;
+    let calculatedHeading = headingRef.current;
+    let isStationary = true;
+
+    if (rawSpeed !== null && rawSpeed !== undefined && !isNaN(rawSpeed)) {
+      if (rawSpeed >= 0.5) {
+        speedKmh = rawSpeed * 3.6;
+        isStationary = false;
+      }
+    } else if (prevCoordsRef.current) {
+      const distMoved = haversineDistance(prevCoordsRef.current, currentCoords);
+      const timeDiffSec = (currentTime - prevTimeRef.current) / 1000;
+      if (distMoved >= 5 && timeDiffSec > 0 && acc <= 150) {
+        const computedSpeed = (distMoved / timeDiffSec) * 3.6;
+        if (computedSpeed >= 1.8 && computedSpeed < 240) {
+          speedKmh = computedSpeed;
+          isStationary = false;
+        }
+      }
+    }
+
+    if (prevCoordsRef.current && !isStationary) {
+      calculatedHeading = calculateBearing(prevCoordsRef.current, currentCoords);
+    }
+    if (rawHeading !== null && rawHeading !== undefined && !isNaN(rawHeading) && rawHeading >= 0) {
+      calculatedHeading = rawHeading;
+    }
+
+    headingRef.current = calculatedHeading;
+    prevCoordsRef.current = currentCoords;
+    prevTimeRef.current = currentTime;
+
+    setState((prev) => ({
+      ...prev,
+      coordinates: currentCoords,
+      speed: Math.round(speedKmh),
+      heading: Math.round(calculatedHeading),
+      accuracy: Math.round(acc),
+      timestamp: currentTime,
+      isStationary,
+      permissionGranted: true,
+      permissionDenied: false,
+      permissionError: null,
+      isManualOverride: false,
+      source: acc <= 200 ? 'gps' : source
+    }));
+  }, []);
+
   const startTracking = useCallback(() => {
     if (typeof window === 'undefined' || !('geolocation' in navigator)) {
       setState((prev) => ({
         ...prev,
         permissionDenied: true,
-        permissionError: 'Geolocation API not supported by your browser.'
+        permissionError: 'Geolocation unavailable in this browser'
       }));
       return;
     }
 
-    // Clear existing watch if any
-    if (watchIdRef.current !== null) {
-      navigator.geolocation.clearWatch(watchIdRef.current);
+    if (isManualRef.current) {
+      return;
     }
 
-    const handleSuccess = (position: GeolocationPosition) => {
-      const { latitude, longitude, speed: rawSpeed, heading: rawHeading, accuracy } = position.coords;
-      const currentCoords: LatLng = { lat: latitude, lng: longitude };
-      const currentTime = position.timestamp || Date.now();
+    clearWatches();
 
-      let speedKmh = 0;
-      let calculatedHeading = state.heading;
-      let isStationary = true;
+    // 1. Fast initial low-accuracy fix so desktop/indoor devices don't stay stuck on null
+    navigator.geolocation.getCurrentPosition(
+      (pos) => applyPosition(pos, 'network'),
+      () => {},
+      { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 }
+    );
 
-      // Geolocation speed is in meters/second, convert to km/h (1 m/s = 3.6 km/h)
-      // Check device reported speed first
-      if (rawSpeed !== null && rawSpeed !== undefined && !isNaN(rawSpeed)) {
-        if (rawSpeed >= 0.5) {
-          // Device is moving
-          speedKmh = rawSpeed * 3.6;
-          isStationary = false;
-        } else {
-          // Device is stationary
-          speedKmh = 0;
-          isStationary = true;
-        }
-      } else if (prevCoordsRef.current) {
-        // Fallback: calculate speed from coordinate delta if rawSpeed is unavailable
-        const distMoved = haversineDistance(prevCoordsRef.current, currentCoords);
-        const timeDiffSec = (currentTime - prevTimeRef.current) / 1000;
-
-        // If moved more than 3 meters and within reasonable time, calculate speed
-        if (distMoved >= 3 && timeDiffSec > 0) {
-          const calculatedSpeed = (distMoved / timeDiffSec) * 3.6;
-          if (calculatedSpeed >= 1.8) {
-            speedKmh = calculatedSpeed;
-            isStationary = false;
-          } else {
-            speedKmh = 0;
-            isStationary = true;
-          }
-        } else {
-          speedKmh = 0;
-          isStationary = true;
-        }
-      }
-
-      if (prevCoordsRef.current && !isStationary) {
-        calculatedHeading = calculateBearing(prevCoordsRef.current, currentCoords);
-      }
-
-      if (rawHeading !== null && rawHeading !== undefined && !isNaN(rawHeading) && rawHeading >= 0) {
-        calculatedHeading = rawHeading;
-      }
-
-      prevCoordsRef.current = currentCoords;
-      prevTimeRef.current = currentTime;
-
-      setState((prev) => ({
-        ...prev,
-        coordinates: currentCoords,
-        speed: Math.round(speedKmh),
-        heading: Math.round(calculatedHeading),
-        accuracy: Math.round(accuracy),
-        timestamp: currentTime,
-        isStationary,
-        permissionGranted: true,
-        permissionDenied: false,
-        permissionError: null
-      }));
+    const startNetworkFallbackWatch = () => {
+      if (fallbackWatchIdRef.current !== null || isManualRef.current) return;
+      fallbackWatchIdRef.current = navigator.geolocation.watchPosition(
+        (pos) => applyPosition(pos, 'network'),
+        () => {},
+        { enableHighAccuracy: false, maximumAge: 30000, timeout: 15000 }
+      );
     };
 
     const handleError = (error: GeolocationPositionError) => {
-      let errorMsg = 'Failed to detect location.';
+      if (isManualRef.current) return;
+
       if (error.code === error.PERMISSION_DENIED) {
-        errorMsg = 'Location permission was denied. Please allow location access in your browser settings to enable real-time navigation and squad tracking.';
-      } else if (error.code === error.POSITION_UNAVAILABLE) {
-        errorMsg = 'GPS signal is currently unavailable. Ensure your device has location services enabled.';
-      } else if (error.code === error.TIMEOUT) {
-        errorMsg = 'Location request timed out. Retrying...';
+        setState((prev) => ({
+          ...prev,
+          permissionDenied: true,
+          permissionError: 'Location denied. Allow access in browser settings or set your pin.'
+        }));
+        return;
       }
 
+      // Desktop/indoor high-accuracy timeout or unavailable -> fall back to Wi-Fi/network watch
+      startNetworkFallbackWatch();
       setState((prev) => ({
         ...prev,
-        permissionDenied: error.code === error.PERMISSION_DENIED,
-        permissionError: errorMsg
+        permissionError:
+          prev.coordinates
+            ? null
+            : error.code === error.TIMEOUT
+            ? 'GPS signal slow. Trying network location...'
+            : 'GPS unavailable. Trying network location...'
       }));
     };
 
-    const watchId = navigator.geolocation.watchPosition(handleSuccess, handleError, {
-      enableHighAccuracy: true,
-      maximumAge: 2000,
-      timeout: 10000
-    });
+    // 2. Primary high-accuracy GPS watch
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      (pos) => applyPosition(pos, 'gps'),
+      handleError,
+      {
+        enableHighAccuracy: true,
+        maximumAge: 5000,
+        timeout: 20000
+      }
+    );
+  }, [applyPosition, clearWatches]);
 
-    watchIdRef.current = watchId;
-  }, [state.heading]);
+  // Manual override when browser/ISP reports the wrong city (e.g. desktop Brave resolving to Hyderabad instead of Jangaon)
+  const setManualLocation = useCallback((coords: LatLng) => {
+    isManualRef.current = true;
+    clearWatches();
+    prevCoordsRef.current = coords;
+    prevTimeRef.current = Date.now();
+    bestAccuracyRef.current = 10;
+    bestFixTimeRef.current = Date.now();
+    try {
+      localStorage.setItem(MANUAL_COORDS_KEY, JSON.stringify(coords));
+    } catch {}
+    setState((prev) => ({
+      ...prev,
+      coordinates: coords,
+      accuracy: 10,
+      speed: 0,
+      timestamp: Date.now(),
+      isStationary: true,
+      permissionGranted: true,
+      permissionDenied: false,
+      permissionError: null,
+      isManualOverride: true,
+      source: 'manual'
+    }));
+  }, [clearWatches]);
+
+  const clearManualLocation = useCallback(() => {
+    isManualRef.current = false;
+    bestAccuracyRef.current = Infinity;
+    bestFixTimeRef.current = 0;
+    try {
+      localStorage.removeItem(MANUAL_COORDS_KEY);
+    } catch {}
+    setState((prev) => ({
+      ...prev,
+      isManualOverride: false,
+      permissionError: null
+    }));
+    startTracking();
+  }, [startTracking]);
 
   // Simulation Mode for testing convoy navigation on desktop
   const startSimulation = useCallback((routeCoordinates: LatLng[], speedKmh = 60) => {
     if (!routeCoordinates || routeCoordinates.length === 0) return;
 
-    if (watchIdRef.current !== null && typeof navigator !== 'undefined') {
-      navigator.geolocation.clearWatch(watchIdRef.current);
-    }
+    clearWatches();
     if (simulationTimerRef.current) {
       clearInterval(simulationTimerRef.current);
     }
 
     let currentIndex = 0;
     const intervalMs = 1000;
-    // Calculate meters to advance per tick: speed (km/h) / 3.6
     const metersPerSecond = speedKmh / 3.6;
 
     setState((prev) => ({
@@ -173,7 +275,8 @@ export function useLocationTracker(initialCoords?: LatLng) {
       permissionDenied: false,
       speed: speedKmh,
       coordinates: routeCoordinates[0],
-      isStationary: false
+      isStationary: false,
+      source: 'sim'
     }));
 
     simulationTimerRef.current = setInterval(() => {
@@ -181,12 +284,11 @@ export function useLocationTracker(initialCoords?: LatLng) {
         const current = routeCoordinates[currentIndex];
         const next = routeCoordinates[currentIndex + 1];
         const distToNext = haversineDistance(current, next);
-
         if (distToNext <= metersPerSecond) {
           currentIndex++;
         }
-
         const heading = calculateBearing(current, next);
+        headingRef.current = heading;
         setState((prev) => ({
           ...prev,
           coordinates: routeCoordinates[currentIndex],
@@ -196,7 +298,6 @@ export function useLocationTracker(initialCoords?: LatLng) {
           isStationary: false
         }));
       } else {
-        // Arrived
         setState((prev) => ({
           ...prev,
           speed: 0,
@@ -206,7 +307,7 @@ export function useLocationTracker(initialCoords?: LatLng) {
         clearInterval(simulationTimerRef.current);
       }
     }, intervalMs);
-  }, []);
+  }, [clearWatches]);
 
   const stopSimulation = useCallback(() => {
     if (simulationTimerRef.current) {
@@ -217,23 +318,22 @@ export function useLocationTracker(initialCoords?: LatLng) {
     startTracking();
   }, [startTracking]);
 
-  // Initialize tracking on mount
   useEffect(() => {
     startTracking();
     return () => {
-      if (watchIdRef.current !== null && typeof navigator !== 'undefined') {
-        navigator.geolocation.clearWatch(watchIdRef.current);
-      }
+      clearWatches();
       if (simulationTimerRef.current) {
         clearInterval(simulationTimerRef.current);
       }
     };
-  }, [startTracking]);
+  }, [startTracking, clearWatches]);
 
   return {
     ...state,
     startTracking,
     togglePauseSharing,
+    setManualLocation,
+    clearManualLocation,
     startSimulation,
     stopSimulation
   };
